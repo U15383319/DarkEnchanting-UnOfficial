@@ -14,13 +14,19 @@ import java.util.function.IntConsumer;
 public class EnchantmentSlider extends AbstractSliderButton {
     public final Enchantment enchantment;
     private final int maxLevel;
+    private final boolean treasure;
     private final IntConsumer onLevelChanged;
     private int level;
 
-    public EnchantmentSlider(int x, int y, int width, int height, Enchantment enchantment, int level, IntConsumer onLevelChanged) {
-        super(x, y, width, height, Component.empty(), toValue(level, enchantment.getMaxLevel()));
+    /**
+     * @param maxLevel highest selectable level (see EnchantingUtils#getSelectableMaxLevel)
+     * @param treasure whether to show the name as a treasure enchantment
+     */
+    public EnchantmentSlider(int x, int y, int width, int height, Enchantment enchantment, int level, int maxLevel, boolean treasure, IntConsumer onLevelChanged) {
+        super(x, y, width, height, Component.empty(), toValue(level, maxLevel));
         this.enchantment = enchantment;
-        this.maxLevel = enchantment.getMaxLevel();
+        this.maxLevel = maxLevel;
+        this.treasure = treasure;
         this.onLevelChanged = onLevelChanged;
         this.level = level;
         this.updateMessage();
@@ -30,18 +36,19 @@ public class EnchantmentSlider extends AbstractSliderButton {
         return maxLevel <= 0 ? 0.0D : Math.min(1.0D, Math.max(0.0D, (double) level / (double) maxLevel));
     }
 
-    public static Component getLabel(Enchantment enchantment, int level) {
+    public static Component getLabel(Enchantment enchantment, int level, boolean treasure) {
         MutableComponent text = Component.translatable(enchantment.getDescriptionId());
         if (enchantment.isCurse()) {
             text.withStyle(ChatFormatting.RED);
-        } else if (enchantment.isTreasureOnly()) {
+        } else if (treasure) {
             text.withStyle(ChatFormatting.BLUE);
         } else {
             text.withStyle(ChatFormatting.GRAY);
         }
 
         if (level > 0) {
-            text.append(" ").append(Component.translatable("enchantment.level." + level));
+            // Vanilla only translates levels 1-10; higher levels (e.g. with Apotheosis) fall back to the number.
+            text.append(" ").append(Component.translatableWithFallback("enchantment.level." + level, String.valueOf(level)));
         }
 
         return text;
@@ -55,7 +62,7 @@ public class EnchantmentSlider extends AbstractSliderButton {
     protected void updateMessage() {
         // enchantment is still null while the super constructor runs
         if (this.enchantment != null) {
-            this.setMessage(getLabel(this.enchantment, this.level));
+            this.setMessage(getLabel(this.enchantment, this.level, this.treasure));
         }
     }
 

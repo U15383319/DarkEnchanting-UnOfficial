@@ -36,6 +36,17 @@ public final class DarkEnchantingConfig {
     private static final ForgeConfigSpec.DoubleValue CONDUIT_DISCOUNT;
     private static final ForgeConfigSpec.BooleanValue REJECT_ABOVE_MAX_LEVEL;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> CONFIG_ENCHANTMENTS;
+    private static final ForgeConfigSpec.EnumValue<LevelGating> APOTHEOSIS_LEVEL_GATING;
+    private static final ForgeConfigSpec.BooleanValue APOTHEOSIS_REQUIRE_TREASURE_SHELF;
+    private static final ForgeConfigSpec.DoubleValue APOTHEOSIS_MAX_ARCANA_DISCOUNT;
+    private static final ForgeConfigSpec.DoubleValue APOTHEOSIS_OVER_LEVEL_COST_FACTOR;
+
+    /** See the {@code apotheosis.levelGating} config comment. */
+    public enum LevelGating {
+        BEYOND_VANILLA,
+        ALL,
+        NONE
+    }
 
     private static volatile List<ConfigEnchantment> parsedEnchantments;
 
@@ -98,6 +109,34 @@ public final class DarkEnchantingConfig {
                 .defineListAllowEmpty(List.of("configEnchantments"),
                         () -> List.of("minecraft:sharpness,true,1.0,1.0", "minecraft:mending,true,1.0,0.5"),
                         o -> o instanceof String s && ConfigEnchantment.parse(s) != null);
+
+        server.comment("Only used when Apotheosis is installed with its enchantment module enabled.",
+                        "Apotheosis' shelves around the Dark Enchanter then decide which enchantment levels can be added,",
+                        "while the shrine discount works as before.")
+                .push("apotheosis");
+        APOTHEOSIS_LEVEL_GATING = server
+                .comment("Which enchantment levels need enough Eterna (enchanting power) from Apotheosis shelves:",
+                        "    BEYOND_VANILLA: only the levels above an enchantment's normal max level (e.g. Sharpness VI and up).",
+                        "    ALL: every level, using Apotheosis' power requirement for each level.",
+                        "    NONE: no requirement; every level up to Apotheosis' max level is available.",
+                        "Quanta adds Eterna in proportion to Rectification (100% Rectification gives the full Quanta bonus).")
+                .defineEnum("levelGating", LevelGating.BEYOND_VANILLA);
+        APOTHEOSIS_REQUIRE_TREASURE_SHELF = server
+                .comment("If true, treasure enchantments (as configured in Apotheosis) are only offered when a Treasure Shelf",
+                        "is around the Dark Enchanter, like at Apotheosis' enchanting table.")
+                .define("requireTreasureShelf", true);
+        APOTHEOSIS_MAX_ARCANA_DISCOUNT = server
+                .comment("Arcana makes rarer enchantments cheaper, using Apotheosis' Arcana rarity weights (it never makes",
+                        "an enchantment more expensive). This is the largest share of an enchantment's cost Arcana can remove.",
+                        "Removing an enchantment always refunds as if this full discount applied, so buying at a table with",
+                        "high Arcana and removing at another table cannot give back more XP than was paid. 0 disables it.")
+                .defineInRange("maxArcanaDiscount", 0.5D, 0.0D, 0.9D);
+        APOTHEOSIS_OVER_LEVEL_COST_FACTOR = server
+                .comment("Levels above an enchantment's normal max level cost more: level (max + n) costs",
+                        "(1 + n * overLevelCostFactor) times as much as an ordinary level.")
+                .defineInRange("overLevelCostFactor", 1.0D, 0.0D, 100.0D);
+        server.pop();
+
         SERVER_SPEC = server.build();
     }
 
@@ -172,6 +211,22 @@ public final class DarkEnchantingConfig {
 
     public static boolean shouldRejectEnchantmentAttemptsAboveMaxValue() {
         return get(SERVER_SPEC, REJECT_ABOVE_MAX_LEVEL);
+    }
+
+    public static LevelGating apotheosisLevelGating() {
+        return get(SERVER_SPEC, APOTHEOSIS_LEVEL_GATING);
+    }
+
+    public static boolean apotheosisRequireTreasureShelf() {
+        return get(SERVER_SPEC, APOTHEOSIS_REQUIRE_TREASURE_SHELF);
+    }
+
+    public static float apotheosisMaxArcanaDiscount() {
+        return get(SERVER_SPEC, APOTHEOSIS_MAX_ARCANA_DISCOUNT).floatValue();
+    }
+
+    public static float apotheosisOverLevelCostFactor() {
+        return get(SERVER_SPEC, APOTHEOSIS_OVER_LEVEL_COST_FACTOR).floatValue();
     }
 
     public static List<ConfigEnchantment> configEnchantments() {

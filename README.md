@@ -11,7 +11,7 @@ An unofficial Forge port of [Dark Enchanting](https://github.com/frqnny/dark-enc
 | 1.18.2    | 40.x    | 17   | `1.18.2-forge` |
 | 1.16.5    | 36.x    | 11+  | `1.16.5-forge` |
 
-The mod must be installed on both the client and the server. It has no dependencies besides Forge. The 1.16.5 build needs Java 11 or newer; the Java 8 runtime bundled with the old launcher cannot load it.
+The mod must be installed on both the client and the server. It has no dependencies besides Forge; Apotheosis is optional. The 1.16.5 build needs Java 11 or newer; the Java 8 runtime bundled with the old launcher cannot load it.
 
 ## Features
 
@@ -19,6 +19,7 @@ The mod must be installed on both the client and the server. It has no dependenc
 - **Shrine discount**: rings of crying obsidian, bookshelves and Dark Conduits on obsidian pillars around the table make enchanting and repairing cheaper (up to 50% with the default config).
 - **Table Upgrade**: turns a vanilla enchanting table into a Dark Enchanter in place.
 - Works with enchantments added by other mods (checked against Majrusz's Enchantments on every version).
+- Optional [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) integration (1.20.1): Apotheosis' shelves in the shrine's inner ring (bottom two layers) unlock the higher levels Apotheosis adds, Arcana makes rare enchantments cheaper, and Filtering and Treasure Shelves work as at Apotheosis' table. The shrine discount is unchanged and counts Apotheosis' shelves as bookshelves. Settings are in the `[apotheosis]` section of the server config.
 
 ## Differences from the original
 
@@ -46,6 +47,7 @@ The jar is written to `build/libs/`. Each Minecraft version lives on its own bra
 Compatibility tests against Majrusz's Enchantments run on a throwaway world:
 
 - 1.20.1, 1.19.2, 1.18.2: `./gradlew runGameTestServer`
+- 1.20.1 with Apotheosis instead of Majrusz's mods: `./gradlew runGameTestServer -Papotheosis`
 - 1.16.5: `./gradlew runServer -PcompatTests` (1.16.5 has no GameTest framework; the server run needs `run-gametest/eula.txt` with `eula=true`, i.e. accepting the [Minecraft EULA](https://aka.ms/MinecraftEULA))
 
 ## License

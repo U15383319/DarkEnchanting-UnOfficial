@@ -26,3 +26,11 @@ mandatory=true
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
+
+# Optional: with Apotheosis' enchantment module, its shelves decide which levels the Dark Enchanter can reach.
+[[dependencies.${mod_id}]]
+modId="apotheosis"
+mandatory=false
+versionRange="[7.4,)"
+ordering="NONE"
+side="BOTH"

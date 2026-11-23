@@ -2,6 +2,7 @@ package io.github.frqnny.darkenchanting.util;
 
 import io.github.frqnny.darkenchanting.config.ConfigEnchantment;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
+import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TieredItem;
@@ -11,25 +12,24 @@ import java.util.Optional;
 
 public class CostUtils {
 
-    public static int getExperienceCost(Object2IntMap<Enchantment> enchantmentsToApply, Object2IntMap<Enchantment> stackEnchantments) {
+    /**
+     * XP cost of changing the item's enchantments from {@code stackEnchantments} to {@code enchantmentsToApply}, before
+     * the shrine discount. Negative when removing levels gives XP back.
+     */
+    public static int getExperienceCost(Object2IntMap<Enchantment> enchantmentsToApply, Object2IntMap<Enchantment> stackEnchantments, EnchantingContext context) {
         int totalCost = 0;
 
         for (var entry : enchantmentsToApply.object2IntEntrySet()) {
             Enchantment enchantment = entry.getKey();
-            int power = entry.getIntValue();
+            int target = Math.max(0, entry.getIntValue());
+            int onStack = stackEnchantments.getInt(enchantment);
+            //positive if putting on, neg if taking off some/all, 0 if the ench wasn't touched (and should behave as such)
+            boolean takingOff = target < onStack;
             int individualCost = 0;
-            boolean takingOff = false;
-            if (stackEnchantments.containsKey(enchantment)) {
-                int powerOnStack = stackEnchantments.getInt(enchantment);
-                int powerToApply = power - powerOnStack; //positive if putting on, neg if taking off some/all, 0 if the ench wasn't touched (and should behave as such)
-                if (powerToApply > 0) { //putting on more, then powerToApply to get some of that tasty discount in there
-                    individualCost = getEnchantmentCost(enchantment, powerToApply, false);
-                } else if (powerToApply < 0) { //taking off some/all.
-                    takingOff = true;
-                    individualCost = getEnchantmentCost(enchantment, Math.absExact(powerToApply), true);
-                }
-            } else {
-                individualCost = getEnchantmentCost(enchantment, power, false);
+            if (target > onStack) {
+                individualCost = getEnchantmentCost(enchantment, onStack, target, false, context);
+            } else if (takingOff) {
+                individualCost = getEnchantmentCost(enchantment, target, onStack, true, context);
             }
 
             if (individualCost != -1000) {
@@ -45,18 +45,30 @@ public class CostUtils {
         return totalCost;
     }
 
-    public static int getEnchantmentCost(Enchantment enchantment, int power, boolean takingOff) {
+    /**
+     * Cost of the levels {@code fromLevel + 1} to {@code toLevel} of {@code enchantment}, or -1000 if the enchantment is
+     * deactivated in the config.
+     */
+    public static int getEnchantmentCost(Enchantment enchantment, int fromLevel, int toLevel, boolean takingOff, EnchantingContext context) {
         int cost = DarkEnchantingConfig.baseExperienceCost();
-        cost *= Math.max((11.0F - enchantment.getRarity().getWeight()) * DarkEnchantingConfig.weightFactor(), 1F);
+        cost *= Math.max((11.0F - context.rarityWeight(enchantment, takingOff)) * DarkEnchantingConfig.weightFactor(), 1F);
 
-        cost *= power;
+        float levelUnits = 0;
+        for (int level = fromLevel + 1; level <= toLevel; level++) {
+            levelUnits += context.levelCostMultiplier(enchantment, level);
+        }
+        if (levelUnits == (int) levelUnits) {
+            cost *= (int) levelUnits;
+        } else {
+            cost *= levelUnits;
+        }
 
         cost *= DarkEnchantingConfig.costFactor();
 
         if (enchantment.isCurse()) {
 
             cost *= DarkEnchantingConfig.curseFactor();
-        } else if (enchantment.isTreasureOnly()) {
+        } else if (context.isTreasure(enchantment)) {
 
             cost *= DarkEnchantingConfig.treasureFactor();
         }

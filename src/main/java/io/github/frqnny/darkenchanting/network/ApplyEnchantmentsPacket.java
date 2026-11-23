@@ -1,6 +1,8 @@
 package io.github.frqnny.darkenchanting.network;
 
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
+import io.github.frqnny.darkenchanting.rules.EnchantingContext;
+import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.EnchantingUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -71,8 +73,13 @@ public record ApplyEnchantmentsPacket(Object2IntMap<Enchantment> enchantments) {
             }
 
             Object2IntMap<Enchantment> currentEnchantments = new Object2IntOpenHashMap<>(EnchantmentHelper.getEnchantments(stack));
-            if (EnchantingUtils.applyEnchantXP(player, enchantments, currentEnchantments, BookcaseUtils.getDiscount(level, pos))) {
-                EnchantingUtils.set(enchantments, stack);
+            EnchantingContext context = EnchantingRules.get().createContext(level, pos, stack);
+            // Only what the screen could offer at this table may be added (a modified client could ask for more).
+            if (!EnchantingUtils.isRequestAllowed(stack, enchantments, currentEnchantments, context)) {
+                return;
+            }
+            if (EnchantingUtils.applyEnchantXP(player, enchantments, currentEnchantments, BookcaseUtils.getDiscount(level, pos), context)) {
+                EnchantingUtils.set(enchantments, stack, context);
                 player.awardStat(Stats.ENCHANT_ITEM);
                 CriteriaTriggers.ENCHANTED_ITEM.trigger(player, stack, 1);
                 menu.onEnchantStackModified();

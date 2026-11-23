@@ -7,6 +7,8 @@ import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
 import io.github.frqnny.darkenchanting.network.ApplyRepairPacket;
+import io.github.frqnny.darkenchanting.rules.EnchantingContext;
+import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.CostUtils;
 import io.github.frqnny.darkenchanting.util.EnchantingUtils;
@@ -28,6 +30,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -75,6 +78,20 @@ public class MajruszCompatTests {
         return key == null ? enchantment.toString() : key.getPath();
     }
 
+    private static EnchantingContext context(ItemStack stack) {
+        return EnchantingRules.get().createContext(null, null, stack);
+    }
+
+    /** These tests only run in the default dev setup; `-Papotheosis` runs load Apotheosis instead of Majrusz. */
+    private static boolean skipWithoutMajrusz(GameTestHelper helper) {
+        if (ModList.get().isLoaded(MAJRUSZ)) {
+            return false;
+        }
+        LOGGER.info("[compat] {} is not loaded, skipping a Majrusz test", MAJRUSZ);
+        helper.succeed();
+        return true;
+    }
+
     private static Object2IntMap<Enchantment> none() {
         return new Object2IntOpenHashMap<>();
     }
@@ -93,6 +110,9 @@ public class MajruszCompatTests {
 
     @GameTest(template = TEMPLATE)
     public static void majruszEnchantmentsAreRegistered(GameTestHelper helper) {
+        if (skipWithoutMajrusz(helper)) {
+            return;
+        }
         List<Enchantment> majrusz = majruszEnchantments();
         if (majrusz.isEmpty()) {
             helper.fail("No enchantments from " + MAJRUSZ + " are registered");
@@ -109,13 +129,16 @@ public class MajruszCompatTests {
      */
     @GameTest(template = TEMPLATE)
     public static void applicableMajruszEnchantmentsAreListed(GameTestHelper helper) {
+        if (skipWithoutMajrusz(helper)) {
+            return;
+        }
         List<Enchantment> majrusz = majruszEnchantments();
         Set<Enchantment> offeredSomewhere = new LinkedHashSet<>();
         List<String> problems = new ArrayList<>();
 
         for (Item item : SAMPLE_ITEMS) {
             ItemStack stack = new ItemStack(item);
-            List<Enchantment> available = EnchantingUtils.getAvailableEnchantments(stack, none(), none());
+            List<Enchantment> available = EnchantingUtils.getAvailableEnchantments(stack, none(), none(), context(stack));
             List<String> offered = new ArrayList<>();
             for (Enchantment enchantment : majrusz) {
                 if (!enchantment.canEnchant(stack)) {
@@ -141,7 +164,7 @@ public class MajruszCompatTests {
 
         for (Item mixinItem : List.of(Items.SHIELD, Items.DIAMOND_HORSE_ARMOR)) {
             ItemStack stack = new ItemStack(mixinItem);
-            boolean anyMajrusz = EnchantingUtils.getAvailableEnchantments(stack, none(), none()).stream().anyMatch(majrusz::contains);
+            boolean anyMajrusz = EnchantingUtils.getAvailableEnchantments(stack, none(), none(), context(stack)).stream().anyMatch(majrusz::contains);
             if (!anyMajrusz) {
                 problems.add("No Majrusz enchantment offered for " + mixinItem);
             }
@@ -157,16 +180,19 @@ public class MajruszCompatTests {
     /** Selecting a Majrusz enchantment must hide every enchantment that is incompatible with it (both directions). */
     @GameTest(template = TEMPLATE)
     public static void incompatibleEnchantmentsAreHidden(GameTestHelper helper) {
+        if (skipWithoutMajrusz(helper)) {
+            return;
+        }
         List<String> problems = new ArrayList<>();
         for (Item item : SAMPLE_ITEMS) {
             ItemStack stack = new ItemStack(item);
-            for (Enchantment selected : EnchantingUtils.getAvailableEnchantments(stack, none(), none())) {
+            for (Enchantment selected : EnchantingUtils.getAvailableEnchantments(stack, none(), none(), context(stack))) {
                 if (!majruszEnchantments().contains(selected)) {
                     continue;
                 }
                 Object2IntMap<Enchantment> toApply = none();
                 toApply.put(selected, selected.getMaxLevel());
-                List<Enchantment> remaining = EnchantingUtils.getAvailableEnchantments(stack, toApply, none());
+                List<Enchantment> remaining = EnchantingUtils.getAvailableEnchantments(stack, toApply, none(), context(stack));
                 if (!remaining.contains(selected)) {
                     problems.add(id(selected) + " disappeared after selecting it on " + item);
                 }
@@ -192,6 +218,9 @@ public class MajruszCompatTests {
      */
     @GameTest(template = TEMPLATE)
     public static void enchantAndDisenchantThroughMenu(GameTestHelper helper) {
+        if (skipWithoutMajrusz(helper)) {
+            return;
+        }
         BlockPos rel = new BlockPos(1, 1, 1);
         helper.setBlock(rel, ModBlocks.DARK_ENCHANTER.get());
         BlockPos pos = helper.absolutePos(rel);
@@ -205,9 +234,9 @@ public class MajruszCompatTests {
         for (Item item : SAMPLE_ITEMS) {
             ItemStack stack = new ItemStack(item);
             Object2IntMap<Enchantment> chosen = none();
-            for (Enchantment enchantment : EnchantingUtils.getAvailableEnchantments(stack, none(), none())) {
+            for (Enchantment enchantment : EnchantingUtils.getAvailableEnchantments(stack, none(), none(), context(stack))) {
                 if (majruszEnchantments().contains(enchantment)
-                        && EnchantingUtils.getAvailableEnchantments(stack, chosen, none()).contains(enchantment)) {
+                        && EnchantingUtils.getAvailableEnchantments(stack, chosen, none(), context(stack)).contains(enchantment)) {
                     chosen.put(enchantment, enchantment.getMaxLevel());
                 }
             }
@@ -220,7 +249,7 @@ public class MajruszCompatTests {
             player.getInventory().clearContent();
             player.experienceProgress = 0.0F;
             player.setExperienceLevels(1000);
-            int expectedCost = BookcaseUtils.applyDiscount(CostUtils.getExperienceCost(chosen, none()), level, pos);
+            int expectedCost = BookcaseUtils.applyDiscount(CostUtils.getExperienceCost(chosen, none(), context(stack)), level, pos);
             int xpBefore = PlayerUtils.getTotalExperience(player);
 
             ItemStack result = runEnchant(player, level, pos, stack, chosen);
@@ -247,7 +276,7 @@ public class MajruszCompatTests {
             for (Enchantment enchantment : onStack.keySet()) {
                 remove.put(enchantment, 0);
             }
-            int expectedRefund = -BookcaseUtils.applyDiscount(CostUtils.getExperienceCost(remove, onStack), level, pos);
+            int expectedRefund = -BookcaseUtils.applyDiscount(CostUtils.getExperienceCost(remove, onStack, context(result)), level, pos);
             int xpBeforeRemove = PlayerUtils.getTotalExperience(player);
             player.getInventory().clearContent();
             ItemStack cleared = runEnchant(player, level, pos, result, remove);
@@ -294,6 +323,9 @@ public class MajruszCompatTests {
      */
     @GameTest(template = TEMPLATE)
     public static void repairKeepsMenuOpenAndOutOfReachIsIgnored(GameTestHelper helper) {
+        if (skipWithoutMajrusz(helper)) {
+            return;
+        }
         BlockPos rel = new BlockPos(1, 1, 1);
         helper.setBlock(rel, ModBlocks.DARK_ENCHANTER.get());
         BlockPos pos = helper.absolutePos(rel);
@@ -330,7 +362,7 @@ public class MajruszCompatTests {
 
         // --- out of reach: nothing happens
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        Enchantment enchantment = EnchantingUtils.getAvailableEnchantments(sword, none(), none()).get(0);
+        Enchantment enchantment = EnchantingUtils.getAvailableEnchantments(sword, none(), none(), context(sword)).get(0);
         Object2IntMap<Enchantment> request = none();
         request.put(enchantment, 1);
         DarkEnchanterMenu farMenu = new DarkEnchanterMenu(2, player.getInventory(), ContainerLevelAccess.create(level, pos));
@@ -353,8 +385,11 @@ public class MajruszCompatTests {
     /** Enchantments switched off in Majrusz's own config must disappear from the Dark Enchanter. */
     @GameTest(template = TEMPLATE)
     public static void enchantmentsDisabledInMajruszConfigAreHidden(GameTestHelper helper) {
+        if (skipWithoutMajrusz(helper)) {
+            return;
+        }
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        Enchantment target = EnchantingUtils.getAvailableEnchantments(sword, none(), none()).stream()
+        Enchantment target = EnchantingUtils.getAvailableEnchantments(sword, none(), none(), context(sword)).stream()
                 .filter(majruszEnchantments()::contains)
                 .findFirst()
                 .orElse(null);
@@ -367,7 +402,7 @@ public class MajruszCompatTests {
             Method setEnabled = target.getClass().getMethod("setEnabled", boolean.class);
             setEnabled.invoke(target, false);
             try {
-                if (EnchantingUtils.getAvailableEnchantments(sword, none(), none()).contains(target)) {
+                if (EnchantingUtils.getAvailableEnchantments(sword, none(), none(), context(sword)).contains(target)) {
                     helper.fail(id(target) + " is still listed after being disabled in Majrusz's config");
                     return;
                 }

@@ -5,6 +5,9 @@ import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
 import io.github.frqnny.darkenchanting.network.ApplyRepairPacket;
 import io.github.frqnny.darkenchanting.network.ModPackets;
+import io.github.frqnny.darkenchanting.rules.EnchantingContext;
+import io.github.frqnny.darkenchanting.rules.EnchantingRules;
+import io.github.frqnny.darkenchanting.rules.VanillaRules;
 import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.CostUtils;
 import io.github.frqnny.darkenchanting.util.EnchantingUtils;
@@ -77,6 +80,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private boolean repairEnabled;
 
     private ItemStack lastStack = ItemStack.EMPTY;
+    private EnchantingContext context = VanillaRules.INSTANCE;
     private int enchantCost = 0;
     private int repairCost = 0;
     private int bookshelfDiscount = 0;
@@ -148,6 +152,9 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
             this.enchantmentsToApply.putIfAbsent(entry.getKey(), entry.getValue().intValue());
             this.enchantmentsOnStack.put(entry.getKey(), entry.getValue().intValue());
         }
+        // The same rules the server checks against, read from the blocks around the table on the client.
+        this.context = this.menu.access.evaluate((level, pos) -> EnchantingRules.get().createContext(level, pos, stack))
+                .orElseGet(() -> EnchantingRules.get().createContext(null, null, stack));
 
         this.fillBox();
         this.recalculateEnchantmentCost();
@@ -162,14 +169,16 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private void populateList() {
         this.enchantmentSliders.clear();
         ItemStack stack = this.menu.getEnchantStack();
-        for (Enchantment enchantment : EnchantingUtils.getAvailableEnchantments(stack, this.enchantmentsToApply, this.enchantmentsOnStack)) {
+        for (Enchantment enchantment : EnchantingUtils.getAvailableEnchantments(stack, this.enchantmentsToApply, this.enchantmentsOnStack, this.context)) {
             this.enchantmentSliders.add(this.sliderCache.computeIfAbsent(enchantment, this::createSlider));
         }
     }
 
     private EnchantmentSlider createSlider(Enchantment enchantment) {
         int value = this.enchantmentsToApply.containsKey(enchantment) ? this.enchantmentsToApply.getInt(enchantment) : 0;
+        int maxLevel = EnchantingUtils.getSelectableMaxLevel(enchantment, this.enchantmentsOnStack, this.context);
         return new EnchantmentSlider(this.leftPos + SLIDER_X, 0, SLIDER_WIDTH, SLIDER_HEIGHT, enchantment, Math.max(0, value),
+                maxLevel, this.context.isTreasure(enchantment),
                 level -> this.onSliderValueChange(enchantment, level));
     }
 
@@ -182,7 +191,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private void recalculateEnchantmentCost() {
         this.menu.access.execute((level, pos) -> {
             int totalExperience = PlayerUtils.syncAndGetTotalExperience(this.player);
-            this.enchantCost = BookcaseUtils.applyDiscount(CostUtils.getExperienceCost(this.enchantmentsToApply, this.enchantmentsOnStack), level, pos);
+            this.enchantCost = BookcaseUtils.applyDiscount(CostUtils.getExperienceCost(this.enchantmentsToApply, this.enchantmentsOnStack, this.context), level, pos);
 
             this.bookcaseStats1 = BookcaseUtils.getObsidianCount(level, pos) ? "☆" : "";
             this.bookcaseStats2 = BookcaseUtils.getObsidianCount2(level, pos) ? "☆" : "";

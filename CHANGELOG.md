@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (1.20.1)
+
+- Optional Apotheosis integration (with its enchantment module enabled):
+  - Apotheosis' shelves around the Dark Enchanter (2 blocks away, bottom two layers, like its own table) decide which levels can be added. By default only the levels above an enchantment's normal max need Eterna; Quanta adds to it in proportion to Rectification. See `levelGating` in the `[apotheosis]` section of the server config.
+  - Arcana makes rarer enchantments cheaper (at most `maxArcanaDiscount`, 50% by default). Refunds for removing them are priced at that best discount, so they never exceed what buying cost.
+  - Filtering Shelves hide enchantments, treasure enchantments need a Treasure Shelf, and enchantments Apotheosis marks as not discoverable are not offered.
+  - Levels above the normal max cost more per level (`overLevelCostFactor`).
+  - Apotheosis' shelves count as bookshelves for the shrine discount.
+- Fixed: enchantment levels above the normal max (e.g. from loot or other mods) were silently removed when other enchantments on the item were changed. They are now kept and can be lowered.
+- Fixed: the server applied enchant requests for enchantments the screen does not offer (not applicable, incompatible or deactivated in the config). Such requests are now ignored.
+
 ## 1.0.0 - 2026-11-09
 
 First release of Dark Enchanting Umbra, a Forge port of Dark Enchanting 1.0.4 (Fabric 1.20.1) by Frqnny, for Minecraft 1.20.1, 1.19.2, 1.18.2 and 1.16.5.

@@ -1,0 +1,51 @@
+package io.github.frqnny.darkenchanting.rules;
+
+import io.github.frqnny.darkenchanting.compat.apotheosis.ApotheosisCompat;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.fml.ModList;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Decides what the Dark Enchanter offers. {@link VanillaRules} is the original behaviour; when Apotheosis is installed
+ * with its enchantment module enabled, its rules take over (see {@link ApotheosisCompat}).
+ */
+public interface EnchantingRules {
+
+    /**
+     * @param level null (with {@code pos}) when there is no table, e.g. in tests: then no surrounding blocks count
+     */
+    EnchantingContext createContext(@Nullable Level level, @Nullable BlockPos pos, ItemStack stack);
+
+    /**
+     * Whether a block that is not in the {@code dark_enchanting:bookshelves} tag still counts as a bookshelf for the
+     * shrine discount.
+     */
+    boolean isExtraShrineBookshelf(BlockState state, Level level, BlockPos pos);
+
+    static EnchantingRules get() {
+        return Holder.get();
+    }
+
+    final class Holder {
+        private static volatile EnchantingRules rules;
+
+        private Holder() {
+        }
+
+        static EnchantingRules get() {
+            EnchantingRules current = rules;
+            if (current == null) {
+                // Resolved on first use (in game, after every mod has read its config), not while mods are loading.
+                current = ModList.get().isLoaded(ApotheosisCompat.MODID) ? ApotheosisCompat.createRules() : null;
+                if (current == null) {
+                    current = VanillaRules.INSTANCE;
+                }
+                rules = current;
+            }
+            return current;
+        }
+    }
+}

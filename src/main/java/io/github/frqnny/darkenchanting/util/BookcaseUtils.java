@@ -4,9 +4,11 @@ package io.github.frqnny.darkenchanting.util;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.init.ModTags;
+import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class BookcaseUtils {
 
@@ -64,7 +66,7 @@ public class BookcaseUtils {
                             [0]         [0]
                             [1][0][1][0][1]
                             */
-                            if (world.getBlockState(blockPos.offset(x * 2, y, z * 2)).is(ModTags.BOOKSHELVES)) {
+                            if (isBookshelf(world, blockPos.offset(x * 2, y, z * 2))) {
                                 ++bookshelves;
                             }
                             /*
@@ -78,10 +80,10 @@ public class BookcaseUtils {
                             [1][0][1][0][1]
                             */
                             if (x != 0 && z != 0) {
-                                if (world.getBlockState(blockPos.offset(x * 2, y, z)).is(ModTags.BOOKSHELVES)) {
+                                if (isBookshelf(world, blockPos.offset(x * 2, y, z))) {
                                     ++bookshelves;
                                 }
-                                if (world.getBlockState(blockPos.offset(x, y, z * 2)).is(ModTags.BOOKSHELVES)) {
+                                if (isBookshelf(world, blockPos.offset(x, y, z * 2))) {
                                     ++bookshelves;
                                 }
                             }
@@ -144,11 +146,11 @@ public class BookcaseUtils {
             for (y = 0; y <= 5; ++y) { // Loop Y level
                 for (z = -4; z <= 4; ++z) { // LOOP for Z level
                     if (z != 0) { //check if block not center
-                        if (world.getBlockState(blockPos.offset(4, y, z)).is(ModTags.BOOKSHELVES)) {
+                        if (isBookshelf(world, blockPos.offset(4, y, z))) {
                             ++bookshelves2;
                         }
                         if (z != 4) {
-                            if (world.getBlockState(blockPos.offset(-4, y, z)).is(ModTags.BOOKSHELVES)) {
+                            if (isBookshelf(world, blockPos.offset(-4, y, z))) {
                                 ++bookshelves2;
                             }
                         }
@@ -156,11 +158,11 @@ public class BookcaseUtils {
                 }
                 for (x = -4; x <= 4; ++x) { // LOOP for X level
                     if (x != 0) {//check if block not center
-                        if (world.getBlockState(blockPos.offset(x, y, 4)).is(ModTags.BOOKSHELVES)) {
+                        if (isBookshelf(world, blockPos.offset(x, y, 4))) {
                             ++bookshelves2;
                         }
                         if (x != 4) {
-                            if (world.getBlockState(blockPos.offset(x, y, -4)).is(ModTags.BOOKSHELVES)) {
+                            if (isBookshelf(world, blockPos.offset(x, y, -4))) {
                                 ++bookshelves2;
                             }
                         }
@@ -173,6 +175,15 @@ public class BookcaseUtils {
         }
     }
 
+
+    /**
+     * Blocks in the {@code dark_enchanting:bookshelves} tag, plus whatever the active rules add (with Apotheosis: every
+     * block that gives Eterna, so Apotheosis' shelves count for both mods).
+     */
+    public static boolean isBookshelf(Level world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        return state.is(ModTags.BOOKSHELVES) || EnchantingRules.get().isExtraShrineBookshelf(state, world, pos);
+    }
 
     public static int applyDiscount(int originalCost, Level world, BlockPos pos) {
         return applyDiscount(originalCost, getDiscount(world, pos));
