@@ -3,6 +3,7 @@ package io.github.frqnny.darkenchanting.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
+import io.github.frqnny.darkenchanting.network.ApplyInfusionPacket;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -61,5 +62,18 @@ final class TestSupport {
         menu.getSlot(0).set(stack.copy());
         ApplyEnchantmentsPacket.apply(player, request);
         return menu.getEnchantStack().copy();
+    }
+
+    /** Puts {@code stack} into a fresh Dark Enchanter menu, sends the infuse request and returns the slot's item. */
+    static ItemStack runInfusion(ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack stack) {
+        DarkEnchanterMenu menu = new DarkEnchanterMenu(1, player.getInventory(), ContainerLevelAccess.create(level, pos));
+        player.containerMenu = menu;
+        menu.getSlot(0).set(stack.copy());
+        ApplyInfusionPacket.apply(player);
+        return menu.getEnchantStack().copy();
+    }
+
+    static DarkEnchanterMenu menu(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        return new DarkEnchanterMenu(1, player.getInventory(), ContainerLevelAccess.create(level, pos));
     }
 }

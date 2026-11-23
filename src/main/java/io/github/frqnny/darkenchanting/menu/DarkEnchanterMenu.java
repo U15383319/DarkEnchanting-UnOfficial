@@ -2,6 +2,7 @@ package io.github.frqnny.darkenchanting.menu;
 
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.init.ModMenus;
+import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -48,7 +49,7 @@ public class DarkEnchanterMenu extends AbstractContainerMenu {
         this.addSlot(new Slot(this.inv, 0, ITEM_SLOT_X, ITEM_SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return isValidItem(stack);
+                return DarkEnchanterMenu.this.accepts(stack);
             }
 
             @Override
@@ -70,6 +71,16 @@ public class DarkEnchanterMenu extends AbstractContainerMenu {
 
     public static boolean isValidItem(ItemStack stack) {
         return stack.isEnchantable() || stack.isEnchanted();
+    }
+
+    /** Items the enchanting slot takes: enchantable or enchanted items, and items the active rules can infuse. */
+    public boolean accepts(ItemStack stack) {
+        return isValidItem(stack) || this.access.evaluate((level, pos) -> EnchantingRules.get().isInfusionInput(level, stack)).orElse(false);
+    }
+
+    /** Replaces the item in the enchanting slot (e.g. with its infused result) and syncs it to the client. */
+    public void setEnchantStack(ItemStack stack) {
+        this.slots.get(0).set(stack);
     }
 
     public ItemStack getEnchantStack() {
@@ -95,7 +106,7 @@ public class DarkEnchanterMenu extends AbstractContainerMenu {
                 if (!this.moveItemStackTo(stack, PLAYER_INV_START, PLAYER_INV_END, true)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (isValidItem(stack) && !this.slots.get(0).hasItem()) {
+            } else if (this.accepts(stack) && !this.slots.get(0).hasItem()) {
                 if (!this.moveItemStackTo(stack, 0, 1, false)) {
                     return ItemStack.EMPTY;
                 }

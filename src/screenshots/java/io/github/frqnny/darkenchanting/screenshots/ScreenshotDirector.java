@@ -6,6 +6,7 @@ import io.github.frqnny.darkenchanting.client.gui.EnchantmentSlider;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.server.IntegratedServer;
@@ -62,7 +63,7 @@ public final class ScreenshotDirector {
 
     private static final String APOTHEOSIS = "apotheosis";
 
-    private enum Step { CREATE_WORLD, WAIT_FOR_WORLD, SHRINE, CLOSE_UP, OPEN_SCREEN, PREPARE_SCREEN, RAISE_SLIDER, SCREEN, HINT_SCROLL, HINT_HOVER, HINT, QUIT, DONE }
+    private enum Step { CREATE_WORLD, WAIT_FOR_WORLD, SHRINE, CLOSE_UP, OPEN_SCREEN, PREPARE_SCREEN, RAISE_SLIDER, SCREEN, HINT_SCROLL, HINT_HOVER, HINT, INFUSE_HOVER, INFUSE, QUIT, DONE }
 
     private static Step step = Step.CREATE_WORLD;
     private static int waitTicks;
@@ -156,6 +157,19 @@ public final class ScreenshotDirector {
             }
             case HINT -> {
                 grab(mc, "4-level-hint.png");
+                server.execute(() -> putInSlot(server, new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(APOTHEOSIS, "hellshelf")))));
+                waitTicks = 10;
+                step = Step.INFUSE_HOVER;
+            }
+            case INFUSE_HOVER -> {
+                // the Infuse button appears for the Hellshelf; hover it to show the recipe's requirements
+                DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
+                hover(mc, intField(screen, "leftPos") + 45, intField(screen, "topPos") + 120);
+                waitTicks = 20;
+                step = Step.INFUSE;
+            }
+            case INFUSE -> {
+                grab(mc, "5-infusion.png");
                 waitTicks = 20;
                 step = Step.QUIT;
             }
@@ -310,8 +324,7 @@ public final class ScreenshotDirector {
             int listTop = intField(screen, "topPos") + 17;
             for (EnchantmentSlider slider : sliders) {
                 if (slider.getTooltip() != null && slider.getY() >= listTop) {
-                    double scale = mc.getWindow().getGuiScale();
-                    GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), (slider.getX() + 20) * scale, (slider.getY() + slider.getHeight() / 2.0D) * scale);
+                    hover(mc, slider.getX() + 20, slider.getY() + slider.getHeight() / 2.0D);
                     LOGGER.info("[screenshots] hovering {}", ForgeRegistries.ENCHANTMENTS.getKey(slider.enchantment));
                     return;
                 }
@@ -319,6 +332,34 @@ public final class ScreenshotDirector {
             LOGGER.warn("[screenshots] no visible slider with a hint");
         } catch (ReflectiveOperationException e) {
             LOGGER.error("[screenshots] could not hover a slider", e);
+        }
+    }
+
+    /**
+     * Client: put the mouse at GUI coordinates. Sets the game's own cursor position (in window coordinates, which can
+     * differ from framebuffer pixels with display scaling) as well as the OS cursor.
+     */
+    private static void hover(Minecraft mc, double guiX, double guiY) {
+        double x = guiX * mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+        double y = guiY * mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight();
+        GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), x, y);
+        try {
+            Field xpos = MouseHandler.class.getDeclaredField("xpos");
+            Field ypos = MouseHandler.class.getDeclaredField("ypos");
+            xpos.setAccessible(true);
+            ypos.setAccessible(true);
+            xpos.setDouble(mc.mouseHandler, x);
+            ypos.setDouble(mc.mouseHandler, y);
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("[screenshots] could not move the mouse", e);
+        }
+    }
+
+    /** Server thread: replace the item in the open Dark Enchanter. */
+    private static void putInSlot(IntegratedServer server, ItemStack stack) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        if (player.containerMenu instanceof DarkEnchanterMenu menu) {
+            menu.setEnchantStack(stack);
         }
     }
 

@@ -20,5 +20,10 @@
   "gui.dark_enchanting.apotheosis.above_max_eterna": "More than shelves give: raise %s and %s",
   "gui.dark_enchanting.apotheosis.needs_treasure_shelf": "Treasure enchantment: needs a %s to add or raise",
   "gui.dark_enchanting.apotheosis.filtered": "Blocked by a %s: can only be lowered here",
-  "gui.dark_enchanting.apotheosis.not_discoverable": "Not available from enchanting: can only be lowered here"
+  "gui.dark_enchanting.apotheosis.not_discoverable": "Not available from enchanting: can only be lowered here",
+  "gui.dark_enchanting.infuse": "Infuse",
+  "gui.dark_enchanting.infuse.into": "Infuse into %s",
+  "gui.dark_enchanting.infuse.range": "%s: %s to %s",
+  "gui.dark_enchanting.infuse.at_least": "%s: at least %s",
+  "gui.dark_enchanting.infuse.at_most": "%s: at most %s"
 }

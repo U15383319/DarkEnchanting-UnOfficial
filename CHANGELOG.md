@@ -9,6 +9,8 @@
   - Levels above the normal max cost more per level (`overLevelCostFactor`).
   - Apotheosis' shelves count as bookshelves for the shrine discount.
   - The cost panel shows the table's Eterna, Quanta, Arcana and Rectification. Hovering a slider that stops below the enchantment's max level says why: the Eterna the next level needs, a missing Treasure Shelf, or a Filtering Shelf.
+  - Infusion: items used in Apotheosis' enchanting recipes (e.g. a Hellshelf) go into the Dark Enchanter, and an Infuse button turns them into the result once the table's Eterna, Quanta and Arcana meet the recipe. Its tooltip lists the requirements. It costs the XP of the three levels below the recipe's Eterna level, like at Apotheosis' table, with the shrine discount and no lapis (`infusionCostFactor`).
+  - The network protocol version changed: 1.1.0 clients and servers only connect to 1.1.0.
 - Levels above X are shown as numbers when no translation exists.
 - Fixed: enchantment levels above the normal max (e.g. from loot or other mods) were silently removed when other enchantments on the item were changed. They are now kept and can be lowered.
 - Fixed: the server applied enchant requests for enchantments the screen does not offer (not applicable, incompatible or deactivated in the config). Such requests are now ignored.

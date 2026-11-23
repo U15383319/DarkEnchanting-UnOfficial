@@ -121,6 +121,15 @@ public class EnchantingUtils {
         return canApplyXp;
     }
 
+    /** Takes {@code xpCost} XP, like enchanting and repairing; false (taking nothing) if a survival player has too little. */
+    public static boolean chargeExperience(Player player, int xpCost) {
+        boolean canApplyXp = PlayerUtils.syncAndGetTotalExperience(player) >= xpCost || player.isCreative();
+        if (canApplyXp) {
+            PlayerUtils.modifyExperience(player, -xpCost);
+        }
+        return canApplyXp;
+    }
+
     public static boolean applyRepairXP(Player player, ItemStack stack, double discount) {
         int totalExperience = PlayerUtils.syncAndGetTotalExperience(player);
         int xpCost = BookcaseUtils.applyDiscount(CostUtils.getRepairCost(stack), discount);

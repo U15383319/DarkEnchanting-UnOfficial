@@ -25,6 +25,11 @@ public interface EnchantingRules {
      */
     boolean isExtraShrineBookshelf(BlockState state, Level level, BlockPos pos);
 
+    /** Whether the enchanter slot should accept {@code stack} because it can be infused (at some table). */
+    default boolean isInfusionInput(Level level, ItemStack stack) {
+        return false;
+    }
+
     static EnchantingRules get() {
         return Holder.get();
     }

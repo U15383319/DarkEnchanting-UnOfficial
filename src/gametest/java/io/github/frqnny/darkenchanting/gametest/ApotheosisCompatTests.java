@@ -6,10 +6,12 @@ import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
+import io.github.frqnny.darkenchanting.rules.Infusion;
 import io.github.frqnny.darkenchanting.rules.VanillaRules;
 import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.CostUtils;
 import io.github.frqnny.darkenchanting.util.EnchantingUtils;
+import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -171,6 +173,46 @@ public class ApotheosisCompatTests {
         helper.assertTrue(key(mending).equals("gui.dark_enchanting.apotheosis.needs_treasure_shelf"), "Mending hint: " + mending);
 
         LOGGER.info("[apotheosis] hints: Sharpness '{}', Mending '{}'", sharpness.getString(), mending.getString());
+        helper.succeed();
+    }
+
+    /**
+     * A Hellshelf can be put into the enchanter and infused into an Infused Hellshelf once the table has the Eterna
+     * and Quanta Apotheosis' recipe asks for; at a bare table the request does nothing and costs nothing.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void infusionTurnsHellshelfIntoInfusedHellshelf(GameTestHelper helper) {
+        if (skipWithoutApotheosis(helper)) {
+            return;
+        }
+        BlockPos pos = placeTable(helper);
+        ServerLevel level = helper.getLevel();
+        ItemStack hellshelf = new ItemStack(apotheosisBlock("hellshelf"));
+        ItemStack infusedHellshelf = new ItemStack(apotheosisBlock("infused_hellshelf"));
+        ServerPlayer player = TestSupport.survivalPlayer(helper, pos, 100);
+
+        helper.assertTrue(TestSupport.menu(player, level, pos).accepts(hellshelf), "The enchanter slot rejects a Hellshelf");
+
+        // Bare table: the recipe is known but not met.
+        Infusion bare = context(helper, pos, hellshelf).findInfusion(hellshelf);
+        helper.assertTrue(bare != null && !bare.isAvailable(), "A bare table should know the Hellshelf recipe without meeting it");
+        int xpBefore = PlayerUtils.getTotalExperience(player);
+        ItemStack unchanged = TestSupport.runInfusion(player, level, pos, hellshelf);
+        helper.assertTrue(ItemStack.isSameItem(unchanged, hellshelf) && PlayerUtils.getTotalExperience(player) == xpBefore,
+                "Infusing at a bare table changed the item or took XP");
+
+        // Blazing Hellshelves give Eterna 30 and full Quanta (recipe: Eterna 22.5, Quanta 30).
+        fillApotheosisShelves(helper, apotheosisBlock("blazing_hellshelf"));
+        Infusion full = context(helper, pos, hellshelf).findInfusion(hellshelf);
+        helper.assertTrue(full != null && full.isAvailable(), "The recipe should be met at a full table");
+        int expectedCost = BookcaseUtils.applyDiscount(full.experienceCost(), level, pos);
+        ItemStack result = TestSupport.runInfusion(player, level, pos, hellshelf);
+        int charged = xpBefore - PlayerUtils.getTotalExperience(player);
+        helper.assertTrue(ItemStack.isSameItem(result, infusedHellshelf), "Expected an Infused Hellshelf, got " + result);
+        helper.assertTrue(expectedCost > 0 && charged == expectedCost, "Expected " + expectedCost + " XP, charged " + charged);
+
+        LOGGER.info("[apotheosis] infused a Hellshelf for {} XP; tooltip: {}", charged,
+                full.describe().stream().map(Component::getString).toList());
         helper.succeed();
     }
 

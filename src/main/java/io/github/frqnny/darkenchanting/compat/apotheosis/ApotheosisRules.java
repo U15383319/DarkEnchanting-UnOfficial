@@ -5,12 +5,14 @@ import dev.shadowsoffire.apotheosis.ench.EnchantmentInfo;
 import dev.shadowsoffire.apotheosis.ench.table.ApothEnchantmentMenu;
 import dev.shadowsoffire.apotheosis.ench.table.ApothEnchantmentMenu.Arcana;
 import dev.shadowsoffire.apotheosis.ench.table.ApothEnchantmentMenu.TableStats;
+import dev.shadowsoffire.apotheosis.ench.table.EnchantingRecipe;
 import dev.shadowsoffire.apotheosis.ench.table.EnchantingStatRegistry;
 import dev.shadowsoffire.apotheosis.ench.table.IEnchantableItem;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig.LevelGating;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
+import io.github.frqnny.darkenchanting.rules.Infusion;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.ChatFormatting;
@@ -49,12 +51,17 @@ final class ApotheosisRules implements EnchantingRules {
         TableStats stats = level != null && pos != null
                 ? ApothEnchantmentMenu.gatherStats(level, pos, stack.getEnchantmentValue())
                 : new TableStats.Builder(stack.getEnchantmentValue()).build();
-        return new Context(stats, stack);
+        return new Context(stats, stack, pos != null ? level : null);
     }
 
     @Override
     public boolean isExtraShrineBookshelf(BlockState state, Level level, BlockPos pos) {
         return !state.isAir() && EnchantingStatRegistry.getEterna(state, level, pos) > 0;
+    }
+
+    @Override
+    public boolean isInfusionInput(Level level, ItemStack stack) {
+        return !stack.isEmpty() && EnchantingRecipe.findItemMatch(level, stack) != null;
     }
 
     /** Highest rarity weight any Arcana tier gives {@code rarity}: the cheapest an enchantment can get. */
@@ -68,6 +75,8 @@ final class ApotheosisRules implements EnchantingRules {
 
     static final class Context implements EnchantingContext {
         private final TableStats stats;
+        @Nullable
+        private final Level level;
         private final Arcana arcana;
         private final int power;
         private final float quantaBonus;
@@ -80,8 +89,9 @@ final class ApotheosisRules implements EnchantingRules {
         private final float maxArcanaDiscount = DarkEnchantingConfig.apotheosisMaxArcanaDiscount();
         private final float overLevelCostFactor = DarkEnchantingConfig.apotheosisOverLevelCostFactor();
 
-        Context(TableStats stats, ItemStack stack) {
+        Context(TableStats stats, ItemStack stack, @Nullable Level level) {
             this.stats = stats;
+            this.level = level;
             this.arcana = Arcana.getForThreshold(stats.arcana());
             // Like Apotheosis' table: at least 1.5 Eterna (vanilla's level with no bookshelves), 1 Eterna = 2 levels.
             // Quanta randomly moves the level by up to +-Quanta% there; here only the share that Rectification makes
@@ -92,14 +102,6 @@ final class ApotheosisRules implements EnchantingRules {
             this.power = Mth.clamp(Math.round(eterna * 2 * (1 + this.quantaBonus)), 1, maxPower);
             this.treasureAllowed = stack.isEmpty() ? stats.treasure() : ((IEnchantableItem) stack.getItem()).isTreasureAllowed(stack, stats.treasure());
             this.blacklist = stats.blacklist();
-        }
-
-        TableStats stats() {
-            return this.stats;
-        }
-
-        int power() {
-            return this.power;
         }
 
         @Override
@@ -215,13 +217,28 @@ final class ApotheosisRules implements EnchantingRules {
             return hint;
         }
 
+        @Override
+        @Nullable
+        public Infusion findInfusion(ItemStack stack) {
+            if (this.level == null || stack.isEmpty()) {
+                return null;
+            }
+            // Same recipe choice as Apotheosis' table, from the table's actual stats.
+            EnchantingRecipe match = EnchantingRecipe.findMatch(this.level, stack, this.stats.eterna(), this.stats.quanta(), this.stats.arcana());
+            if (match != null) {
+                return new ApotheosisInfusion(match, this.stats, true);
+            }
+            EnchantingRecipe recipe = EnchantingRecipe.findItemMatch(this.level, stack);
+            return recipe == null ? null : new ApotheosisInfusion(recipe, this.stats, false);
+        }
+
         /** Apotheosis' own name for a stat, in the colour its table uses. */
-        private static Component statName(String stat, ChatFormatting color) {
+        static Component statName(String stat, ChatFormatting color) {
             return Component.translatable("gui.apotheosis.enchant." + stat).withStyle(color);
         }
 
         /** One decimal, without a trailing ".0". */
-        private static String format(float value) {
+        static String format(float value) {
             String text = String.format(Locale.ROOT, "%.1f", value);
             return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
         }

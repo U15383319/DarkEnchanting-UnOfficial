@@ -20,5 +20,10 @@
   "gui.dark_enchanting.apotheosis.above_max_eterna": "Больше, чем дают полки: повысьте %s и %s",
   "gui.dark_enchanting.apotheosis.needs_treasure_shelf": "Сокровище: чтобы добавить или повысить, нужна «%s»",
   "gui.dark_enchanting.apotheosis.filtered": "Заблокировано: «%s». Здесь можно только понизить",
-  "gui.dark_enchanting.apotheosis.not_discoverable": "Нельзя получить зачарованием: здесь можно только понизить"
+  "gui.dark_enchanting.apotheosis.not_discoverable": "Нельзя получить зачарованием: здесь можно только понизить",
+  "gui.dark_enchanting.infuse": "Наполнение",
+  "gui.dark_enchanting.infuse.into": "Наполнение: %s",
+  "gui.dark_enchanting.infuse.range": "%s: от %s до %s",
+  "gui.dark_enchanting.infuse.at_least": "%s: не меньше %s",
+  "gui.dark_enchanting.infuse.at_most": "%s: не больше %s"
 }

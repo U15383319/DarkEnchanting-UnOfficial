@@ -3,10 +3,12 @@ package io.github.frqnny.darkenchanting.client.gui;
 import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
+import io.github.frqnny.darkenchanting.network.ApplyInfusionPacket;
 import io.github.frqnny.darkenchanting.network.ApplyRepairPacket;
 import io.github.frqnny.darkenchanting.network.ModPackets;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
+import io.github.frqnny.darkenchanting.rules.Infusion;
 import io.github.frqnny.darkenchanting.rules.VanillaRules;
 import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.CostUtils;
@@ -19,7 +21,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,6 +32,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -76,8 +81,13 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
     private Button enchantButton;
     private Button repairButton;
+    private Button infuseButton;
     private boolean enchantEnabled;
     private boolean repairEnabled;
+    private boolean infuseEnabled;
+    @Nullable
+    private Infusion infusion;
+    private int infusionCost = 0;
 
     private ItemStack lastStack = ItemStack.EMPTY;
     private EnchantingContext context = VanillaRules.INSTANCE;
@@ -116,8 +126,13 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
                 .bounds(this.leftPos + 35, this.topPos + 85, 20, 20)
                 .tooltip(Tooltip.create(Component.translatable("gui.dark_enchanting.repair")))
                 .build());
+        // Only shown for items the active rules can infuse (Apotheosis' enchanting recipes)
+        this.infuseButton = this.addRenderableWidget(Button.builder(Component.literal("I"), b -> this.infuse())
+                .bounds(this.leftPos + 35, this.topPos + 110, 20, 20)
+                .build());
         this.enchantButton.active = this.enchantEnabled;
         this.repairButton.active = this.repairEnabled;
+        this.updateInfuseButton();
 
         for (EnchantmentSlider slider : this.sliderCache.values()) {
             slider.setX(this.leftPos + SLIDER_X);
@@ -155,6 +170,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         // The same rules the server checks against, read from the blocks around the table on the client.
         this.context = this.menu.access.evaluate((level, pos) -> EnchantingRules.get().createContext(level, pos, stack))
                 .orElseGet(() -> EnchantingRules.get().createContext(null, null, stack));
+        this.infusion = this.context.findInfusion(stack);
 
         this.fillBox();
         this.recalculateEnchantmentCost();
@@ -203,6 +219,9 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
             this.bookcaseStats2 = BookcaseUtils.getObsidianCount2(level, pos) ? "☆" : "";
             this.bookcaseStats3 = BookcaseUtils.getConduits(level, pos) ? "☆" : "";
             this.bookshelfDiscount = (int) (BookcaseUtils.getDiscount(level, pos) * 100);
+            this.infusionCost = this.infusion == null ? 0 : BookcaseUtils.applyDiscount(this.infusion.experienceCost(), level, pos);
+            this.infuseEnabled = this.infusion != null && this.infusion.isAvailable()
+                    && (totalExperience >= this.infusionCost || this.player.isCreative());
 
             boolean enchantmentsUnchanged = true;
             for (var entry : this.enchantmentsToApply.object2IntEntrySet()) {
@@ -227,6 +246,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         if (this.enchantButton != null) {
             this.enchantButton.active = this.enchantEnabled;
         }
+        this.updateInfuseButton();
     }
 
     private void recalculateRepairCost() {
@@ -244,6 +264,34 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
     private void repair() {
         ModPackets.CHANNEL.sendToServer(new ApplyRepairPacket());
+    }
+
+    private void infuse() {
+        ModPackets.CHANNEL.sendToServer(new ApplyInfusionPacket());
+    }
+
+    /** The tooltip lists the result and the recipe's requirements, then the price once the table meets them. */
+    private void updateInfuseButton() {
+        if (this.infuseButton == null) {
+            return;
+        }
+        this.infuseButton.visible = this.infusion != null;
+        this.infuseButton.active = this.infuseEnabled;
+        if (this.infusion == null) {
+            this.infuseButton.setTooltip(null);
+            return;
+        }
+        MutableComponent text = Component.empty();
+        for (Component line : this.infusion.describe()) {
+            if (!text.getSiblings().isEmpty()) {
+                text.append(CommonComponents.NEW_LINE);
+            }
+            text.append(line);
+        }
+        if (this.infusion.isAvailable()) {
+            text.append(CommonComponents.NEW_LINE).append(Component.translatable("gui.dark_enchanting.pay", this.infusionCost));
+        }
+        this.infuseButton.setTooltip(Tooltip.create(text));
     }
 
     private List<Component> getCostSummary() {

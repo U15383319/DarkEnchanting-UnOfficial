@@ -6,7 +6,8 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModPackets {
-    private static final String PROTOCOL_VERSION = "1";
+    // 2: ApplyInfusionPacket added (1.1.0)
+    private static final String PROTOCOL_VERSION = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             DarkEnchanting.id("main"),
@@ -26,6 +27,11 @@ public class ModPackets {
                 .encoder(ApplyRepairPacket::encode)
                 .decoder(ApplyRepairPacket::decode)
                 .consumerMainThread(ApplyRepairPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(ApplyInfusionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ApplyInfusionPacket::encode)
+                .decoder(ApplyInfusionPacket::decode)
+                .consumerMainThread(ApplyInfusionPacket::handle)
                 .add();
     }
 }

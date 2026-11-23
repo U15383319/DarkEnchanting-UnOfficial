@@ -1,6 +1,7 @@
 package io.github.frqnny.darkenchanting.rules;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,6 +56,15 @@ public interface EnchantingContext {
      */
     @Nullable
     default Component levelHint(Enchantment enchantment, int ownedLevel) {
+        return null;
+    }
+
+    /**
+     * The infusion for {@code stack} at this table, or null when it is not an infusion input (or the rules have no
+     * infusions, or the context has no table).
+     */
+    @Nullable
+    default Infusion findInfusion(ItemStack stack) {
         return null;
     }
 }

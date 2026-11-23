@@ -40,6 +40,7 @@ public final class DarkEnchantingConfig {
     private static final ForgeConfigSpec.BooleanValue APOTHEOSIS_REQUIRE_TREASURE_SHELF;
     private static final ForgeConfigSpec.DoubleValue APOTHEOSIS_MAX_ARCANA_DISCOUNT;
     private static final ForgeConfigSpec.DoubleValue APOTHEOSIS_OVER_LEVEL_COST_FACTOR;
+    private static final ForgeConfigSpec.DoubleValue APOTHEOSIS_INFUSION_COST_FACTOR;
 
     /** See the {@code apotheosis.levelGating} config comment. */
     public enum LevelGating {
@@ -135,6 +136,11 @@ public final class DarkEnchantingConfig {
                 .comment("Levels above an enchantment's normal max level cost more: level (max + n) costs",
                         "(1 + n * overLevelCostFactor) times as much as an ordinary level.")
                 .defineInRange("overLevelCostFactor", 1.0D, 0.0D, 100.0D);
+        APOTHEOSIS_INFUSION_COST_FACTOR = server
+                .comment("Infusing (Apotheosis' enchanting recipes, e.g. Hellshelf into Infused Hellshelf) costs the XP of the",
+                        "three levels below the level the recipe's Eterna stands for, like at Apotheosis' table (where",
+                        "Eterna 22.5 means level 45), times this value. The shrine discount applies; no lapis is needed.")
+                .defineInRange("infusionCostFactor", 1.0D, 0.0D, 100.0D);
         server.pop();
 
         SERVER_SPEC = server.build();
@@ -227,6 +233,10 @@ public final class DarkEnchantingConfig {
 
     public static float apotheosisOverLevelCostFactor() {
         return get(SERVER_SPEC, APOTHEOSIS_OVER_LEVEL_COST_FACTOR).floatValue();
+    }
+
+    public static float apotheosisInfusionCostFactor() {
+        return get(SERVER_SPEC, APOTHEOSIS_INFUSION_COST_FACTOR).floatValue();
     }
 
     public static List<ConfigEnchantment> configEnchantments() {
