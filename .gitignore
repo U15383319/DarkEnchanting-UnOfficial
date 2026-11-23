@@ -25,3 +25,5 @@ bin/
 run/
 # game test server working directory
 run-gametest/
+# screenshot client working directory
+run-screenshots/
