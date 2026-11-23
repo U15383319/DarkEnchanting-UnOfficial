@@ -1,6 +1,10 @@
 package io.github.frqnny.darkenchanting.rules;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.enchantment.Enchantment;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * What one Dark Enchanter offers for one item, given the blocks around it. Created by
@@ -34,4 +38,23 @@ public interface EnchantingContext {
 
     /** Cost multiplier for the single level {@code level} of {@code enchantment}; 1 for ordinary levels. */
     float levelCostMultiplier(Enchantment enchantment, int level);
+
+    /**
+     * Lines describing the table for the screen's cost panel, headline first (e.g. Apotheosis' stats); empty when the
+     * rules have nothing to show.
+     */
+    default List<Component> describeTable() {
+        return List.of();
+    }
+
+    /**
+     * Why {@code enchantment} cannot be added or raised further at this table, shown when hovering its slider; null
+     * when nothing limits it below its max level.
+     *
+     * @param ownedLevel the level already on the item (0 if none)
+     */
+    @Nullable
+    default Component levelHint(Enchantment enchantment, int ownedLevel) {
+        return null;
+    }
 }

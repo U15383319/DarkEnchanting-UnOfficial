@@ -35,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -59,7 +60,9 @@ public final class ScreenshotDirector {
     private static final boolean ENABLED = Boolean.getBoolean("dark_enchanting.screenshots");
     private static final String MAJRUSZ = "majruszsenchantments";
 
-    private enum Step { CREATE_WORLD, WAIT_FOR_WORLD, SHRINE, CLOSE_UP, OPEN_SCREEN, PREPARE_SCREEN, RAISE_SLIDER, SCREEN, QUIT, DONE }
+    private static final String APOTHEOSIS = "apotheosis";
+
+    private enum Step { CREATE_WORLD, WAIT_FOR_WORLD, SHRINE, CLOSE_UP, OPEN_SCREEN, PREPARE_SCREEN, RAISE_SLIDER, SCREEN, HINT_SCROLL, HINT_HOVER, HINT, QUIT, DONE }
 
     private static Step step = Step.CREATE_WORLD;
     private static int waitTicks;
@@ -136,6 +139,23 @@ public final class ScreenshotDirector {
             }
             case SCREEN -> {
                 grab(mc, "3-enchanting-screen.png");
+                waitTicks = 20;
+                // With Apotheosis (`-Papotheosis`): also show a capped slider's hint
+                step = ModList.get().isLoaded(APOTHEOSIS) ? Step.HINT_SCROLL : Step.QUIT;
+            }
+            case HINT_SCROLL -> {
+                DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
+                screen.mouseScrolled(intField(screen, "leftPos") + 130, intField(screen, "topPos") + 70, 100);
+                waitTicks = 5;
+                step = Step.HINT_HOVER;
+            }
+            case HINT_HOVER -> {
+                hoverHintedSlider(mc, (DarkEnchanterScreen) mc.screen);
+                waitTicks = 20;
+                step = Step.HINT;
+            }
+            case HINT -> {
+                grab(mc, "4-level-hint.png");
                 waitTicks = 20;
                 step = Step.QUIT;
             }
@@ -277,6 +297,28 @@ public final class ScreenshotDirector {
             LOGGER.warn("[screenshots] no visible Majrusz slider to raise");
         } catch (ReflectiveOperationException e) {
             LOGGER.error("[screenshots] could not raise a slider", e);
+        }
+    }
+
+    /** Client: put the cursor on the first visible slider that has a hint tooltip (e.g. Sharpness capped at V). */
+    @SuppressWarnings("unchecked")
+    private static void hoverHintedSlider(Minecraft mc, DarkEnchanterScreen screen) {
+        try {
+            Field slidersField = DarkEnchanterScreen.class.getDeclaredField("enchantmentSliders");
+            slidersField.setAccessible(true);
+            List<EnchantmentSlider> sliders = (List<EnchantmentSlider>) slidersField.get(screen);
+            int listTop = intField(screen, "topPos") + 17;
+            for (EnchantmentSlider slider : sliders) {
+                if (slider.getTooltip() != null && slider.getY() >= listTop) {
+                    double scale = mc.getWindow().getGuiScale();
+                    GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), (slider.getX() + 20) * scale, (slider.getY() + slider.getHeight() / 2.0D) * scale);
+                    LOGGER.info("[screenshots] hovering {}", ForgeRegistries.ENCHANTMENTS.getKey(slider.enchantment));
+                    return;
+                }
+            }
+            LOGGER.warn("[screenshots] no visible slider with a hint");
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("[screenshots] could not hover a slider", e);
         }
     }
 

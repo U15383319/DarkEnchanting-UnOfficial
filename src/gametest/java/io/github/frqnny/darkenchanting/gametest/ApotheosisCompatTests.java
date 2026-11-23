@@ -15,6 +15,8 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +36,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
+
+import java.util.List;
 
 /**
  * Apotheosis integration (dev-only: `./gradlew runGameTestServer -Papotheosis`). Without Apotheosis loaded these
@@ -134,6 +138,39 @@ public class ApotheosisCompatTests {
 
         LOGGER.info("[apotheosis] Sharpness: max {}, bare table V, full Eterna {}; cost I-V {} XP, VI {} XP",
                 maxLevel, unlocked, fiveLevels, sixLevels - fiveLevels);
+        helper.succeed();
+    }
+
+    private static String key(Component component) {
+        return component != null && component.getContents() instanceof TranslatableContents contents ? contents.getKey() : String.valueOf(component);
+    }
+
+    /** The screen shows the table's stats, and capped or locked sliders explain why. */
+    @GameTest(template = TEMPLATE)
+    public static void screenHintsExplainLimits(GameTestHelper helper) {
+        if (skipWithoutApotheosis(helper)) {
+            return;
+        }
+        BlockPos pos = placeTable(helper);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        EnchantingContext bare = context(helper, pos, sword);
+
+        List<Component> table = bare.describeTable();
+        helper.assertTrue(table.size() == 5 && key(table.get(0)).equals("gui.dark_enchanting.apotheosis.table_stats"),
+                "Unexpected table stats lines: " + table);
+        helper.assertTrue(VanillaRules.INSTANCE.describeTable().isEmpty(), "The Dark Enchanter's own rules should show no table stats");
+
+        // Sharpness stops at V on a bare table: the hint names the Eterna that VI needs.
+        Component sharpness = bare.levelHint(Enchantments.SHARPNESS, 0);
+        helper.assertTrue(key(sharpness).equals("gui.dark_enchanting.apotheosis.needs_eterna"), "Sharpness hint: " + sharpness);
+        // Unbreaking cannot go above III anyway: no hint.
+        helper.assertTrue(bare.levelHint(Enchantments.UNBREAKING, 0) == null || bare.maxLevel(Enchantments.UNBREAKING) > 3,
+                "Unbreaking at its max level should have no hint");
+        // Mending on the item without a Treasure Shelf: can only be lowered, and the hint says why.
+        Component mending = bare.levelHint(Enchantments.MENDING, 1);
+        helper.assertTrue(key(mending).equals("gui.dark_enchanting.apotheosis.needs_treasure_shelf"), "Mending hint: " + mending);
+
+        LOGGER.info("[apotheosis] hints: Sharpness '{}', Mending '{}'", sharpness.getString(), mending.getString());
         helper.succeed();
     }
 

@@ -12,5 +12,13 @@
   "gui.dark_enchanting.shrine_discount": "祭坛折扣：",
   "gui.dark_enchanting.pay": "支付：%s 经验",
   "gui.dark_enchanting.receive": "获得：%s 经验",
-  "gui.dark_enchanting.you_have": "你拥有：%s 经验"
+  "gui.dark_enchanting.you_have": "你拥有：%s 经验",
+  "gui.dark_enchanting.apotheosis.table_stats": "附魔台属性：",
+  "gui.dark_enchanting.apotheosis.eterna": "%s：%s / %s",
+  "gui.dark_enchanting.apotheosis.percent": "%s：%s%%",
+  "gui.dark_enchanting.apotheosis.needs_eterna": "%s 级需要 %s %s",
+  "gui.dark_enchanting.apotheosis.above_max_eterna": "超过书架能提供的上限：请提高%s和%s",
+  "gui.dark_enchanting.apotheosis.needs_treasure_shelf": "宝藏附魔：需要%s才能添加或升级",
+  "gui.dark_enchanting.apotheosis.filtered": "被%s屏蔽：这里只能降低",
+  "gui.dark_enchanting.apotheosis.not_discoverable": "无法通过附魔获得：这里只能降低"
 }

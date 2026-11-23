@@ -13,7 +13,11 @@ import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -21,6 +25,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -64,6 +70,7 @@ final class ApotheosisRules implements EnchantingRules {
         private final TableStats stats;
         private final Arcana arcana;
         private final int power;
+        private final float quantaBonus;
         private final boolean treasureAllowed;
         private final Set<Enchantment> blacklist;
         private final Object2IntMap<Enchantment> unlockedCache = new Object2IntOpenHashMap<>();
@@ -80,9 +87,9 @@ final class ApotheosisRules implements EnchantingRules {
             // Quanta randomly moves the level by up to +-Quanta% there; here only the share that Rectification makes
             // safe counts, as a fixed bonus.
             float eterna = Math.max(1.5F, stats.eterna());
-            float quantaBonus = stats.quanta() / 100F * stats.rectification() / 100F;
+            this.quantaBonus = stats.quanta() / 100F * stats.rectification() / 100F;
             int maxPower = (int) (EnchantingStatRegistry.getAbsoluteMaxEterna() * 4);
-            this.power = Mth.clamp(Math.round(eterna * 2 * (1 + quantaBonus)), 1, maxPower);
+            this.power = Mth.clamp(Math.round(eterna * 2 * (1 + this.quantaBonus)), 1, maxPower);
             this.treasureAllowed = stack.isEmpty() ? stats.treasure() : ((IEnchantableItem) stack.getItem()).isTreasureAllowed(stack, stats.treasure());
             this.blacklist = stats.blacklist();
         }
@@ -164,6 +171,59 @@ final class ApotheosisRules implements EnchantingRules {
         public float levelCostMultiplier(Enchantment enchantment, int level) {
             int normalMax = enchantment.getMaxLevel();
             return level <= normalMax ? 1.0F : 1.0F + (level - normalMax) * this.overLevelCostFactor;
+        }
+
+        @Override
+        public List<Component> describeTable() {
+            return List.of(
+                    Component.translatable("gui.dark_enchanting.apotheosis.table_stats").withStyle(ChatFormatting.DARK_AQUA),
+                    Component.translatable("gui.dark_enchanting.apotheosis.eterna", statName("eterna", ChatFormatting.GREEN),
+                            format(this.stats.eterna()), format(EnchantingStatRegistry.getAbsoluteMaxEterna())),
+                    Component.translatable("gui.dark_enchanting.apotheosis.percent", statName("quanta", ChatFormatting.RED), format(this.stats.quanta())),
+                    Component.translatable("gui.dark_enchanting.apotheosis.percent", statName("arcana", ChatFormatting.DARK_PURPLE), format(this.stats.arcana())),
+                    Component.translatable("gui.dark_enchanting.apotheosis.percent", statName("rectification", ChatFormatting.YELLOW), format(this.stats.rectification())));
+        }
+
+        @Override
+        @Nullable
+        public Component levelHint(Enchantment enchantment, int ownedLevel) {
+            EnchantmentInfo info = EnchModule.getEnchInfo(enchantment);
+            // Not offered: the enchantment is only listed because it is on the item.
+            if (!info.isDiscoverable()) {
+                return Component.translatable("gui.dark_enchanting.apotheosis.not_discoverable");
+            }
+            if (this.blacklist.contains(enchantment)) {
+                return Component.translatable("gui.dark_enchanting.apotheosis.filtered", Component.translatable("block.apotheosis.filtering_shelf"));
+            }
+            if (this.requireTreasureShelf && info.isTreasure() && !this.treasureAllowed) {
+                return Component.translatable("gui.dark_enchanting.apotheosis.needs_treasure_shelf", Component.translatable("block.apotheosis.treasure_shelf"));
+            }
+
+            int next = Math.max(this.unlockedLevel(enchantment), ownedLevel) + 1;
+            if (this.gating == LevelGating.NONE || next > info.getMaxLevel()) {
+                return null;
+            }
+            // Eterna needed for the next level's minimum power (power = 2 * Eterna * (1 + Quanta bonus)).
+            float needed = info.getMinPower(next) / (2F * (1F + this.quantaBonus));
+            MutableComponent hint = Component.translatable("gui.dark_enchanting.apotheosis.needs_eterna",
+                    Component.translatableWithFallback("enchantment.level." + next, String.valueOf(next)),
+                    format(needed), statName("eterna", ChatFormatting.GREEN));
+            if (needed > EnchantingStatRegistry.getAbsoluteMaxEterna()) {
+                hint.append(CommonComponents.NEW_LINE).append(Component.translatable("gui.dark_enchanting.apotheosis.above_max_eterna",
+                        statName("quanta", ChatFormatting.RED), statName("rectification", ChatFormatting.YELLOW)).withStyle(ChatFormatting.GRAY));
+            }
+            return hint;
+        }
+
+        /** Apotheosis' own name for a stat, in the colour its table uses. */
+        private static Component statName(String stat, ChatFormatting color) {
+            return Component.translatable("gui.apotheosis.enchant." + stat).withStyle(color);
+        }
+
+        /** One decimal, without a trailing ".0". */
+        private static String format(float value) {
+            String text = String.format(Locale.ROOT, "%.1f", value);
+            return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
         }
     }
 }

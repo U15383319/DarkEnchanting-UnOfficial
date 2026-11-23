@@ -177,9 +177,15 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private EnchantmentSlider createSlider(Enchantment enchantment) {
         int value = this.enchantmentsToApply.containsKey(enchantment) ? this.enchantmentsToApply.getInt(enchantment) : 0;
         int maxLevel = EnchantingUtils.getSelectableMaxLevel(enchantment, this.enchantmentsOnStack, this.context);
-        return new EnchantmentSlider(this.leftPos + SLIDER_X, 0, SLIDER_WIDTH, SLIDER_HEIGHT, enchantment, Math.max(0, value),
+        EnchantmentSlider slider = new EnchantmentSlider(this.leftPos + SLIDER_X, 0, SLIDER_WIDTH, SLIDER_HEIGHT, enchantment, Math.max(0, value),
                 maxLevel, this.context.isTreasure(enchantment),
                 level -> this.onSliderValueChange(enchantment, level));
+        // Why the slider stops here (e.g. the Eterna the next level needs); shown when hovering it.
+        Component hint = this.context.levelHint(enchantment, this.enchantmentsOnStack.getInt(enchantment));
+        if (hint != null) {
+            slider.setTooltip(Tooltip.create(hint));
+        }
+        return slider;
     }
 
     private void onSliderValueChange(Enchantment enchantment, int level) {
@@ -245,22 +251,31 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
                 ? Component.translatable("gui.dark_enchanting.pay", this.enchantCost)
                 : Component.translatable("gui.dark_enchanting.receive", -this.enchantCost);
 
-        return List.of(
-                Component.translatable("gui.dark_enchanting.enchant_cost").withStyle(ChatFormatting.DARK_GREEN),
-                enchantLine,
-                Component.empty(),
-                Component.empty(),
-                Component.translatable("gui.dark_enchanting.repair_cost").withStyle(ChatFormatting.BLUE),
-                Component.translatable("gui.dark_enchanting.pay", this.repairCost),
-                Component.empty(),
-                Component.empty(),
-                Component.translatable("gui.dark_enchanting.shrine_discount").withStyle(ChatFormatting.DARK_PURPLE),
-                Component.literal(this.bookcaseStats1 + this.bookcaseStats2 + this.bookcaseStats3 + " " + this.bookshelfDiscount + " %"),
-                Component.empty(),
-                Component.empty(),
-                Component.translatable("gui.dark_enchanting.you_have", PlayerUtils.getTotalExperience(this.player)).withStyle(ChatFormatting.GOLD),
-                Component.empty(),
-                Component.empty());
+        Component enchantHeader = Component.translatable("gui.dark_enchanting.enchant_cost").withStyle(ChatFormatting.DARK_GREEN);
+        Component repairHeader = Component.translatable("gui.dark_enchanting.repair_cost").withStyle(ChatFormatting.BLUE);
+        Component repairLine = Component.translatable("gui.dark_enchanting.pay", this.repairCost);
+        Component shrineHeader = Component.translatable("gui.dark_enchanting.shrine_discount").withStyle(ChatFormatting.DARK_PURPLE);
+        Component shrineLine = Component.literal(this.bookcaseStats1 + this.bookcaseStats2 + this.bookcaseStats3 + " " + this.bookshelfDiscount + " %");
+        Component experienceLine = Component.translatable("gui.dark_enchanting.you_have", PlayerUtils.getTotalExperience(this.player)).withStyle(ChatFormatting.GOLD);
+
+        List<Component> table = this.context.describeTable();
+        if (table.isEmpty()) {
+            return List.of(
+                    enchantHeader, enchantLine, Component.empty(), Component.empty(),
+                    repairHeader, repairLine, Component.empty(), Component.empty(),
+                    shrineHeader, shrineLine, Component.empty(), Component.empty(),
+                    experienceLine, Component.empty(), Component.empty());
+        }
+
+        // With table stats (e.g. Apotheosis') the sections get one blank line each, so the panel stays as tall.
+        List<Component> summary = new ArrayList<>(List.of(
+                enchantHeader, enchantLine, Component.empty(),
+                repairHeader, repairLine, Component.empty(),
+                shrineHeader, shrineLine, Component.empty()));
+        summary.addAll(table);
+        summary.add(Component.empty());
+        summary.add(experienceLine);
+        return summary;
     }
 
     private int costPanelTextWidth(List<Component> summary) {

@@ -19,7 +19,7 @@ The mod must be installed on both the client and the server. It has no dependenc
 - **Shrine discount**: rings of crying obsidian, bookshelves and Dark Conduits on obsidian pillars around the table make enchanting and repairing cheaper (up to 50% with the default config).
 - **Table Upgrade**: turns a vanilla enchanting table into a Dark Enchanter in place.
 - Works with enchantments added by other mods (checked against Majrusz's Enchantments on every version).
-- Optional [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) integration (1.20.1): Apotheosis' shelves in the shrine's inner ring (bottom two layers) unlock the higher levels Apotheosis adds, Arcana makes rare enchantments cheaper, and Filtering and Treasure Shelves work as at Apotheosis' table. The shrine discount is unchanged and counts Apotheosis' shelves as bookshelves. Settings are in the `[apotheosis]` section of the server config.
+- Optional [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) integration (1.20.1): Apotheosis' shelves in the shrine's inner ring (bottom two layers) unlock the higher levels Apotheosis adds, Arcana makes rare enchantments cheaper, and Filtering and Treasure Shelves work as at Apotheosis' table. The screen shows the table's Apotheosis stats, and hovering a capped slider tells what the next level needs. The shrine discount is unchanged and counts Apotheosis' shelves as bookshelves. Settings are in the `[apotheosis]` section of the server config.
 
 ## Differences from the original
 

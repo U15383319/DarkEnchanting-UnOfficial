@@ -12,5 +12,13 @@
   "gui.dark_enchanting.shrine_discount": "Скидка святилища:",
   "gui.dark_enchanting.pay": "Оплата: %s опыта",
   "gui.dark_enchanting.receive": "Получение: %s опыта",
-  "gui.dark_enchanting.you_have": "У вас: %s опыта"
+  "gui.dark_enchanting.you_have": "У вас: %s опыта",
+  "gui.dark_enchanting.apotheosis.table_stats": "Свойства стола:",
+  "gui.dark_enchanting.apotheosis.eterna": "%s: %s / %s",
+  "gui.dark_enchanting.apotheosis.percent": "%s: %s%%",
+  "gui.dark_enchanting.apotheosis.needs_eterna": "Для уровня %1$s нужно %3$s: %2$s",
+  "gui.dark_enchanting.apotheosis.above_max_eterna": "Больше, чем дают полки: повысьте %s и %s",
+  "gui.dark_enchanting.apotheosis.needs_treasure_shelf": "Сокровище: чтобы добавить или повысить, нужна «%s»",
+  "gui.dark_enchanting.apotheosis.filtered": "Заблокировано: «%s». Здесь можно только понизить",
+  "gui.dark_enchanting.apotheosis.not_discoverable": "Нельзя получить зачарованием: здесь можно только понизить"
 }

@@ -12,5 +12,13 @@
   "gui.dark_enchanting.shrine_discount": "Shrine Discount:",
   "gui.dark_enchanting.pay": "Pay: %s XP",
   "gui.dark_enchanting.receive": "Receive: %s XP",
-  "gui.dark_enchanting.you_have": "You have: %s XP"
+  "gui.dark_enchanting.you_have": "You have: %s XP",
+  "gui.dark_enchanting.apotheosis.table_stats": "Table Stats:",
+  "gui.dark_enchanting.apotheosis.eterna": "%s: %s / %s",
+  "gui.dark_enchanting.apotheosis.percent": "%s: %s%%",
+  "gui.dark_enchanting.apotheosis.needs_eterna": "%s needs %s %s",
+  "gui.dark_enchanting.apotheosis.above_max_eterna": "More than shelves give: raise %s and %s",
+  "gui.dark_enchanting.apotheosis.needs_treasure_shelf": "Treasure enchantment: needs a %s to add or raise",
+  "gui.dark_enchanting.apotheosis.filtered": "Blocked by a %s: can only be lowered here",
+  "gui.dark_enchanting.apotheosis.not_discoverable": "Not available from enchanting: can only be lowered here"
 }
