@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.20.1)
+## 1.1.0 - unreleased (1.20.1 only)
 
 - Optional Apotheosis integration (with its enchantment module enabled):
   - Apotheosis' shelves around the Dark Enchanter (2 blocks away, bottom two layers, like its own table) decide which levels can be added. By default only the levels above an enchantment's normal max need Eterna; Quanta adds to it in proportion to Rectification. See `levelGating` in the `[apotheosis]` section of the server config.
