@@ -27,3 +27,6 @@ run/
 run-gametest/
 # screenshot client working directory
 run-screenshots/
+
+# local agent instructions
+AGENTS.md
