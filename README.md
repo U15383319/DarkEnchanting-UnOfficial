@@ -26,7 +26,7 @@ The mod must be installed on both the client and the server. It has no dependenc
 - Runs on Forge instead of Fabric. The mod id is `dark_enchanting` (Forge ids cannot contain `-`), so worlds from the Fabric version cannot be converted directly.
 - The enchanting screen is rebuilt with vanilla widgets (no LibGui). It fits the smallest "Auto" GUI scale (320x240), and it stays open after enchanting or repairing, like the vanilla enchanting table.
 - Settings are Forge config files: `config/dark_enchanting-client.toml` (particles) and `<world>/serverconfig/dark_enchanting-server.toml` (costs, synced to players). Per-enchantment overrides use the format `"enchantmentId,activated,personalFactor,personalReceiveFactor"`.
-- Screen text is translatable (English, Simplified Chinese, Russian).
+- Screen and config option text is translatable (English, Simplified Chinese, Russian).
 - Fixes for problems in the original:
   - `shouldRejectEnchantmentAttemptsAboveMaxValue` was inverted and allowed levels above the maximum.
   - The `disabled` enchantment tag never matched.

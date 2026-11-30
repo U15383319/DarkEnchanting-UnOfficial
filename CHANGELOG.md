@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 - unreleased (1.20.1 only)
+## 1.1.0 - 2026-11-30 (1.20.1 only)
 
 - Optional Apotheosis integration (with its enchantment module enabled):
   - Apotheosis' shelves around the Dark Enchanter (2 blocks away, bottom two layers, like its own table) decide which levels can be added. By default only the levels above an enchantment's normal max need Eterna; Quanta adds to it in proportion to Rectification. See `levelGating` in the `[apotheosis]` section of the server config.
@@ -11,6 +11,7 @@
   - The cost panel shows the table's Eterna, Quanta, Arcana and Rectification. Hovering a slider that stops below the enchantment's max level says why: the Eterna the next level needs, a missing Treasure Shelf, or a Filtering Shelf.
   - Infusion: items used in Apotheosis' enchanting recipes (e.g. a Hellshelf) go into the Dark Enchanter, and an Infuse button turns them into the result once the table's Eterna, Quanta and Arcana meet the recipe. Its tooltip lists the requirements. It costs the XP of the three levels below the recipe's Eterna level, like at Apotheosis' table, with the shrine discount and no lapis (`infusionCostFactor`).
   - The network protocol version changed: 1.1.0 clients and servers only connect to 1.1.0.
+- Config options now have translation keys and tooltips in English, Simplified Chinese and Russian (for in-game config screen mods).
 - Levels above X are shown as numbers when no translation exists.
 - Fixed: enchantment levels above the normal max (e.g. from loot or other mods) were silently removed when other enchantments on the item were changed. They are now kept and can be lowered.
 - Fixed: the server applied enchant requests for enchantments the screen does not offer (not applicable, incompatible or deactivated in the config). Such requests are now ignored.

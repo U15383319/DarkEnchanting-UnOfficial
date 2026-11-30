@@ -100,13 +100,15 @@ public final class ScreenshotDirector {
                 }
             }
             case SHRINE -> {
-                grab(mc, "1-shrine.png");
+                grab(mc, isApotheosis() ? "4-apotheosis-shrine.png" : "1-shrine.png");
                 server.execute(() -> moveCamera(server, new Vec3(1.75, 2.1, 1.85), new Vec3(0.5, 1.05, 0.5)));
-                waitTicks = 80;
+                waitTicks = isApotheosis() ? 40 : 80;
                 step = Step.CLOSE_UP;
             }
             case CLOSE_UP -> {
-                grab(mc, "2-dark-enchanter.png");
+                if (!isApotheosis()) {
+                    grab(mc, "2-dark-enchanter.png");
+                }
                 server.execute(() -> openEnchanter(server));
                 waitTicks = 20;
                 step = Step.OPEN_SCREEN;
@@ -116,7 +118,7 @@ public final class ScreenshotDirector {
                     // keep the cursor away from the widgets so nothing is shown as hovered
                     GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
                     waitTicks = 10;
-                    step = Step.PREPARE_SCREEN;
+                    step = isApotheosis() ? Step.HINT_SCROLL : Step.PREPARE_SCREEN;
                 }
             }
             case PREPARE_SCREEN -> {
@@ -141,35 +143,37 @@ public final class ScreenshotDirector {
             case SCREEN -> {
                 grab(mc, "3-enchanting-screen.png");
                 waitTicks = 20;
-                // With Apotheosis (`-Papotheosis`): also show a capped slider's hint
-                step = ModList.get().isLoaded(APOTHEOSIS) ? Step.HINT_SCROLL : Step.QUIT;
+                step = Step.QUIT;
             }
             case HINT_SCROLL -> {
+                // With Apotheosis (`-Papotheosis`): raise Sharpness above V and hover a slider that shows a level hint.
                 DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
                 screen.mouseScrolled(intField(screen, "leftPos") + 130, intField(screen, "topPos") + 70, 100);
                 waitTicks = 5;
                 step = Step.HINT_HOVER;
             }
             case HINT_HOVER -> {
-                hoverHintedSlider(mc, (DarkEnchanterScreen) mc.screen);
+                DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
+                raiseEnchantmentSlider(screen, Enchantments.SHARPNESS);
+                hoverHintedSlider(mc, screen);
                 waitTicks = 20;
                 step = Step.HINT;
             }
             case HINT -> {
-                grab(mc, "4-level-hint.png");
+                grab(mc, "5-apotheosis-enchanting.png");
                 server.execute(() -> putInSlot(server, new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(APOTHEOSIS, "hellshelf")))));
                 waitTicks = 10;
                 step = Step.INFUSE_HOVER;
             }
             case INFUSE_HOVER -> {
-                // the Infuse button appears for the Hellshelf; hover it to show the recipe's requirements
+                // the Infuse button appears for the Hellshelf; hover it to show the recipe's requirements and cost
                 DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
                 hover(mc, intField(screen, "leftPos") + 45, intField(screen, "topPos") + 120);
                 waitTicks = 20;
                 step = Step.INFUSE;
             }
             case INFUSE -> {
-                grab(mc, "5-infusion.png");
+                grab(mc, "6-apotheosis-infusion.png");
                 waitTicks = 20;
                 step = Step.QUIT;
             }
@@ -202,6 +206,32 @@ public final class ScreenshotDirector {
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
     }
 
+    private static boolean isApotheosis() {
+        return ModList.get().isLoaded(APOTHEOSIS);
+    }
+
+    private static Block apotheosisBlock(String path) {
+        Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(APOTHEOSIS, path));
+        return block != null && block != Blocks.AIR ? block : Blocks.BOOKSHELF;
+    }
+
+    /**
+     * Inner-ring shelf layout for the Apotheosis showcase: 15 Eterna-giving shelves (for the full 50% shrine discount,
+     * 50/50 Eterna, 70% Quanta and 100% Arcana) plus one Treasure Shelf so Mending is offered.
+     */
+    private static Block apotheosisInnerShelf(int x, int z) {
+        if (Math.abs(x) == 2 && Math.abs(z) == 2) {
+            return apotheosisBlock("draconic_endshelf");
+        }
+        if (x == 0 || z == 0) {
+            return apotheosisBlock("pearl_endshelf");
+        }
+        if (x == 1 && z == -2) {
+            return apotheosisBlock("treasure_shelf");
+        }
+        return apotheosisBlock("echoing_sculkshelf");
+    }
+
     /** Server thread: build a complete shrine around spawn and place the camera for the overview. */
     private static void buildScene(IntegratedServer server) {
         ServerLevel level = server.overworld();
@@ -210,6 +240,7 @@ public final class ScreenshotDirector {
         BlockPos e = new BlockPos(spawn.getX(), y, spawn.getZ());
         enchanterPos = e;
 
+        boolean apotheosis = isApotheosis();
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 4; z++) {
                 int ring = Math.max(Math.abs(x), Math.abs(z));
@@ -219,7 +250,8 @@ public final class ScreenshotDirector {
                     // needed) so the table stays visible, two high on the outer ring (48 >= 29 needed)
                     set(level, e.offset(x, -1, z), Blocks.CRYING_OBSIDIAN);
                     if (!corner) {
-                        set(level, e.offset(x, 0, z), Blocks.BOOKSHELF);
+                        Block shelf = (apotheosis && ring == 2) ? apotheosisInnerShelf(x, z) : Blocks.BOOKSHELF;
+                        set(level, e.offset(x, 0, z), shelf);
                         if (ring == 4) {
                             set(level, e.offset(x, 1, z), Blocks.BOOKSHELF);
                         }
@@ -238,7 +270,7 @@ public final class ScreenshotDirector {
 
         level.setDayTime(13200); // dusk: the sky still has colour, the conduits already glow
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-        player.setExperienceLevels(50);
+        player.setExperienceLevels(apotheosis ? 100 : 50);
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
         moveCamera(server, new Vec3(2.5, 8.0, 10.5), new Vec3(0.5, 0.5, 0.5));
@@ -311,6 +343,33 @@ public final class ScreenshotDirector {
             LOGGER.warn("[screenshots] no visible Majrusz slider to raise");
         } catch (ReflectiveOperationException e) {
             LOGGER.error("[screenshots] could not raise a slider", e);
+        }
+    }
+
+    /** Client: raise a specific visible enchantment slider to its maximum selectable level. */
+    @SuppressWarnings("unchecked")
+    private static void raiseEnchantmentSlider(DarkEnchanterScreen screen, Enchantment target) {
+        try {
+            Field slidersField = DarkEnchanterScreen.class.getDeclaredField("enchantmentSliders");
+            slidersField.setAccessible(true);
+            List<EnchantmentSlider> sliders = (List<EnchantmentSlider>) slidersField.get(screen);
+            int top = intField(screen, "topPos");
+            int listTop = top + 17;
+            int listBottom = listTop + 123;
+            for (EnchantmentSlider slider : sliders) {
+                boolean visible = slider.getY() >= listTop && slider.getY() + slider.getHeight() <= listBottom;
+                if (visible && slider.enchantment == target) {
+                    double x = slider.getX() + slider.getWidth() - 3;
+                    double y = slider.getY() + slider.getHeight() / 2.0D;
+                    screen.mouseClicked(x, y, 0);
+                    screen.mouseReleased(x, y, 0);
+                    LOGGER.info("[screenshots] raised {} to {}", ForgeRegistries.ENCHANTMENTS.getKey(target), slider.getLevel());
+                    return;
+                }
+            }
+            LOGGER.warn("[screenshots] target slider {} not visible", ForgeRegistries.ENCHANTMENTS.getKey(target));
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("[screenshots] could not raise slider", e);
         }
     }
 
