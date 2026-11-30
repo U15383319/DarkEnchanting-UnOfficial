@@ -1,5 +1,6 @@
 package io.github.frqnny.darkenchanting.block;
 
+import com.mojang.serialization.MapCodec;
 import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.blockentity.BlockEntityWithBook;
 import io.github.frqnny.darkenchanting.blockentity.DarkEnchanterBlockEntity;
@@ -11,7 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -31,16 +31,21 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 public class DarkEnchanterBlock extends BaseEntityBlock {
+    public static final MapCodec<DarkEnchanterBlock> CODEC = simpleCodec(DarkEnchanterBlock::new);
     public static final EnumProperty<BookType> BOOK_TYPE = EnumProperty.create("book_type", BookType.class);
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 12.0D, 16.0D);
 
     public DarkEnchanterBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(BOOK_TYPE, BookType.DEFAULT));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 
     @Nullable
@@ -50,7 +55,7 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         PlayerUtils.syncExperience(player);
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
@@ -58,24 +63,23 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
 
         MenuProvider provider = state.getMenuProvider(level, pos);
         if (provider != null && player instanceof ServerPlayer serverPlayer) {
-            // Sends the block position to the client, replacing Fabric's ExtendedScreenHandlerFactory.
-            NetworkHooks.openScreen(serverPlayer, provider, pos);
+            serverPlayer.openMenu(provider, pos);
         }
         return InteractionResult.CONSUME;
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    public RenderShape getRenderShape(BlockState state) {
+    protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    public boolean useShapeForLightOcclusion(BlockState state) {
+    protected boolean useShapeForLightOcclusion(BlockState state) {
         return true;
     }
 
@@ -83,10 +87,9 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         super.animateTick(state, level, pos, random);
 
-        //inner circle
+        // inner circle
         for (int x = -2; x <= 2; ++x) {
             for (int z = -2; z <= 2; ++z) {
-
                 if (x > -2 && x < 2 && z == -1) {
                     z = 2;
                 }
@@ -99,7 +102,11 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
                                 break;
                             }
 
-                            level.addParticle(ParticleTypes.ENCHANT, (double) pos.getX() + 0.5D, (double) pos.getY() + 2.0D, (double) pos.getZ() + 0.5D, (double) ((float) x + random.nextFloat()) - 0.5D, (float) y - random.nextFloat() - 1.5F, (double) ((float) z + random.nextFloat()) - 0.5D);
+                            level.addParticle(ParticleTypes.ENCHANT,
+                                    (double) pos.getX() + 0.5D, (double) pos.getY() + 2.0D, (double) pos.getZ() + 0.5D,
+                                    (double) ((float) x + random.nextFloat()) - 0.5D,
+                                    (float) y - random.nextFloat() - 1.5F,
+                                    (double) ((float) z + random.nextFloat()) - 0.5D);
                         }
                     }
                 }
@@ -119,11 +126,10 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
     }
 
     @Override
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
     }
 
-    //TODO make it render based on the ID on here
     public enum BookType implements StringRepresentable {
         DEFAULT(DarkEnchanting.id("entity/book1"), "default"),
         HELL(DarkEnchanting.id("entity/book2"), "hell");

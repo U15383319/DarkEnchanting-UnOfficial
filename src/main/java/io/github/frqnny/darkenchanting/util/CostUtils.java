@@ -4,6 +4,7 @@ import io.github.frqnny.darkenchanting.config.ConfigEnchantment;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -16,60 +17,63 @@ public class CostUtils {
      * XP cost of changing the item's enchantments from {@code stackEnchantments} to {@code enchantmentsToApply}, before
      * the shrine discount. Negative when removing levels gives XP back.
      */
-    public static int getExperienceCost(Object2IntMap<Enchantment> enchantmentsToApply, Object2IntMap<Enchantment> stackEnchantments, EnchantingContext context) {
-        int totalCost = 0;
+    public static int getExperienceCost(Object2IntMap<Holder<Enchantment>> enchantmentsToApply,
+                                        Object2IntMap<Holder<Enchantment>> stackEnchantments,
+                                        EnchantingContext context) {
+        float totalCost = 0;
 
         for (var entry : enchantmentsToApply.object2IntEntrySet()) {
-            Enchantment enchantment = entry.getKey();
+            Holder<Enchantment> enchantment = entry.getKey();
             int target = Math.max(0, entry.getIntValue());
             int onStack = stackEnchantments.getInt(enchantment);
-            //positive if putting on, neg if taking off some/all, 0 if the ench wasn't touched (and should behave as such)
             boolean takingOff = target < onStack;
-            int individualCost = 0;
+            boolean curseRemovalCost = takingOff && TagUtils.isCurse(enchantment) && DarkEnchantingConfig.curseRemovalCostsXP();
+
+            float individualCost = 0;
             if (target > onStack) {
                 individualCost = getEnchantmentCost(enchantment, onStack, target, false, context);
             } else if (takingOff) {
-                individualCost = getEnchantmentCost(enchantment, target, onStack, true, context);
+                boolean refund = !curseRemovalCost && !DarkEnchantingConfig.takingOffLevelsCostsXP();
+                individualCost = getEnchantmentCost(enchantment, target, onStack, refund, context);
             }
 
-            if (individualCost != -1000) {
-                if (takingOff) {
+            if (individualCost >= 0) {
+                if (curseRemovalCost) {
+                    totalCost += individualCost;
+                } else if (takingOff) {
                     individualCost *= DarkEnchantingConfig.receiveFactor();
-                    totalCost -= individualCost;
+                    if (DarkEnchantingConfig.takingOffLevelsCostsXP()) {
+                        totalCost += individualCost;
+                    } else {
+                        totalCost -= individualCost;
+                    }
                 } else {
                     totalCost += individualCost;
                 }
             }
         }
 
-        return totalCost;
+        return Math.round(totalCost);
     }
 
     /**
-     * Cost of the levels {@code fromLevel + 1} to {@code toLevel} of {@code enchantment}, or -1000 if the enchantment is
+     * Cost of the levels {@code fromLevel + 1} to {@code toLevel} of {@code enchantment}, or -1 if the enchantment is
      * deactivated in the config.
      */
-    public static int getEnchantmentCost(Enchantment enchantment, int fromLevel, int toLevel, boolean takingOff, EnchantingContext context) {
-        int cost = DarkEnchantingConfig.baseExperienceCost();
-        cost *= Math.max((11.0F - context.rarityWeight(enchantment, takingOff)) * DarkEnchantingConfig.weightFactor(), 1F);
+    public static float getEnchantmentCost(Holder<Enchantment> enchantment, int fromLevel, int toLevel, boolean refund, EnchantingContext context) {
+        float cost = DarkEnchantingConfig.baseExperienceCost();
+        cost *= Math.max((11.0F - context.rarityWeight(enchantment, refund)) * DarkEnchantingConfig.weightFactor(), 1F);
 
         float levelUnits = 0;
         for (int level = fromLevel + 1; level <= toLevel; level++) {
             levelUnits += context.levelCostMultiplier(enchantment, level);
         }
-        if (levelUnits == (int) levelUnits) {
-            cost *= (int) levelUnits;
-        } else {
-            cost *= levelUnits;
-        }
-
+        cost *= levelUnits;
         cost *= DarkEnchantingConfig.costFactor();
 
-        if (enchantment.isCurse()) {
-
+        if (TagUtils.isCurse(enchantment)) {
             cost *= DarkEnchantingConfig.curseFactor();
         } else if (context.isTreasure(enchantment)) {
-
             cost *= DarkEnchantingConfig.treasureFactor();
         }
 
@@ -77,28 +81,24 @@ public class CostUtils {
         if (configEnchantmentOptional.isPresent()) {
             ConfigEnchantment configEnchantment = configEnchantmentOptional.get();
             if (!configEnchantment.activated) {
-                return -1000;
+                return -1F;
             }
 
             cost *= configEnchantment.personalFactor;
-            if (takingOff) {
+            if (refund) {
                 cost *= configEnchantment.personalReceiveFactor;
             }
-
         }
-
 
         return cost;
     }
 
-
     public static int getRepairCost(ItemStack stack) {
         float cost = 0;
         if (stack.isDamaged()) {
-            //Cost is initially XP amount
             cost += stack.getDamageValue();
 
-            //tools don't scale up well, compared to armor
+            // tools don't scale up well, compared to armor
             if (stack.getItem() instanceof TieredItem) {
                 cost *= 0.7F;
             }

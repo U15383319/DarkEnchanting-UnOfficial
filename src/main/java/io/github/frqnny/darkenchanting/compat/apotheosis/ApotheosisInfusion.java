@@ -1,8 +1,8 @@
 package io.github.frqnny.darkenchanting.compat.apotheosis;
 
-import dev.shadowsoffire.apotheosis.ench.table.ApothEnchantmentMenu.TableStats;
-import dev.shadowsoffire.apotheosis.ench.table.EnchantingRecipe;
-import dev.shadowsoffire.apotheosis.ench.table.EnchantingStatRegistry.Stats;
+import dev.shadowsoffire.apothic_enchanting.table.EnchantingStatRegistry.Stats;
+import dev.shadowsoffire.apothic_enchanting.table.EnchantmentTableStats;
+import dev.shadowsoffire.apothic_enchanting.table.infusion.InfusionRecipe;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.rules.Infusion;
 import net.minecraft.ChatFormatting;
@@ -13,15 +13,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * An Apotheosis enchanting recipe ("Infusion") at one Dark Enchanter. The recipe is chosen exactly like at Apotheosis'
- * table, from the table's actual Eterna, Quanta and Arcana; only the payment differs (XP, no lapis).
+ * An Apothic Enchanting infusion recipe at one Dark Enchanter. The recipe is chosen exactly like at Apothic
+ * Enchanting's table, from the table's actual Eterna, Quanta and Arcana; only the payment differs (XP, no lapis).
  */
 final class ApotheosisInfusion implements Infusion {
-    private final EnchantingRecipe recipe;
-    private final TableStats stats;
+    private final InfusionRecipe recipe;
+    private final EnchantmentTableStats stats;
     private final boolean available;
 
-    ApotheosisInfusion(EnchantingRecipe recipe, TableStats stats, boolean available) {
+    ApotheosisInfusion(InfusionRecipe recipe, EnchantmentTableStats stats, boolean available) {
         this.recipe = recipe;
         this.stats = stats;
         this.available = available;
@@ -33,13 +33,12 @@ final class ApotheosisInfusion implements Infusion {
     }
 
     /**
-     * Apotheosis' table infuses from its top slot and takes the XP of three levels, counted down from the level its
-     * Eterna stands for (1 Eterna = 2 levels). Here the recipe's own Eterna requirement sets that level, so the price
-     * does not depend on how far the table exceeds it.
+     * Apothic Enchanting's table infuses from its top slot and takes the XP of three levels, counted down from the
+     * recipe's Eterna level (in 1.21.1, 1 Eterna = 1 level).
      */
     @Override
     public int experienceCost() {
-        int level = Math.round(Math.max(1.5F, this.recipe.getRequirements().eterna()) * 2);
+        int level = Math.round(Math.max(3.0F, this.recipe.getRequirements().eterna()));
         int xp = 0;
         for (int i = 0; i < 3; i++) {
             xp += xpToReach(level - i);

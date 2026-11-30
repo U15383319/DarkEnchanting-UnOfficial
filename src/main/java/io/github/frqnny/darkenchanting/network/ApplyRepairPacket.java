@@ -1,34 +1,37 @@
 package io.github.frqnny.darkenchanting.network;
 
+import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.EnchantingUtils;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Client -> server: repair the item in the open Dark Enchanter with XP.
  */
-public record ApplyRepairPacket() {
+public record ApplyRepairPacket() implements CustomPacketPayload {
 
-    public static void encode(ApplyRepairPacket packet, FriendlyByteBuf buf) {
+    public static final Type<ApplyRepairPacket> TYPE = new Type<>(DarkEnchanting.id("apply_repair"));
+    public static final StreamCodec<FriendlyByteBuf, ApplyRepairPacket> STREAM_CODEC = StreamCodec.unit(new ApplyRepairPacket());
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static ApplyRepairPacket decode(FriendlyByteBuf buf) {
-        return new ApplyRepairPacket();
-    }
-
-    public static void handle(ApplyRepairPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ServerPlayer player = ctx.get().getSender();
-        if (player != null) {
-            apply(player);
-        }
+    public static void handle(ApplyRepairPacket packet, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer) {
+                apply(serverPlayer);
+            }
+        });
     }
 
     /**

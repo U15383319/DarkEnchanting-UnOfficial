@@ -2,16 +2,16 @@ package io.github.frqnny.darkenchanting.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class WallDarkConduitBlock extends WallTorchBlock {
-    public WallDarkConduitBlock(Properties properties, ParticleOptions particle) {
-        super(properties, particle);
+    public WallDarkConduitBlock(SimpleParticleType particle, Properties properties) {
+        super(particle, properties);
     }
 
     @Override

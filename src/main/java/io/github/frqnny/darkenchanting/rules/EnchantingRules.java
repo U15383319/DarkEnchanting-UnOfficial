@@ -5,12 +5,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Decides what the Dark Enchanter offers. {@link VanillaRules} is the original behaviour; when Apotheosis is installed
- * with its enchantment module enabled, its rules take over (see {@link ApotheosisCompat}).
+ * Decides what the Dark Enchanter offers. {@link VanillaRules} is the original behaviour; when Apothic Enchanting is
+ * installed, its rules take over (see {@link ApotheosisCompat}).
  */
 public interface EnchantingRules {
 
@@ -31,13 +31,13 @@ public interface EnchantingRules {
     }
 
     static EnchantingRules get() {
-        return Holder.get();
+        return RulesHolder.get();
     }
 
-    final class Holder {
+    final class RulesHolder {
         private static volatile EnchantingRules rules;
 
-        private Holder() {
+        private RulesHolder() {
         }
 
         static EnchantingRules get() {

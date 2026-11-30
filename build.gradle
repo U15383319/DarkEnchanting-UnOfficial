@@ -1,7 +1,8 @@
 plugins {
+    id 'java-library'
     id 'eclipse'
     id 'idea'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'net.neoforged.moddev' version '2.0.148'
 }
 
 version = mod_version
@@ -11,94 +12,88 @@ base {
     archivesName = 'dark-enchanting-umbra'
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 // Dev-only source sets, loaded as part of the mod only by their own runs; never in the jar:
-// - gametest (src/gametest): compatibility tests, run by gameTestServer
+// - gametest (src/gametest): automated GameTests, run by gameTestServer
 // - screenshots (src/screenshots): builds a showcase scene and takes the gallery screenshots, run by
 //   `./gradlew runClient -Pscreenshots`
 sourceSets {
     gametest {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
     screenshots {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
 }
+
 configurations {
-    gametestImplementation.extendsFrom implementation
     gametestCompileOnly.extendsFrom compileOnly
+    gametestImplementation.extendsFrom implementation
     gametestRuntimeOnly.extendsFrom runtimeOnly
+    screenshotsCompileOnly.extendsFrom compileOnly
     screenshotsImplementation.extendsFrom implementation
     screenshotsRuntimeOnly.extendsFrom runtimeOnly
-}
-def screenshots = project.hasProperty('screenshots')
 
-minecraft {
-    mappings channel: mapping_channel, version: mapping_version
-    copyIdeResources = true
+    // Mods used only for compatibility testing in dev runs. Not bundled and not on the compile classpath.
+    devMods {
+        transitive = false
+    }
+}
+
+def screenshots = project.hasProperty('screenshots')
+def apotheosisDev = project.hasProperty('apotheosis')
+
+neoForge {
+    version = project.neo_version
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
 
     runs {
         configureEach {
-            workingDirectory project.file('run')
-
-            // Production mods ship Mixin refmaps in SRG names; remap them for the dev (official) mappings.
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
-
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                }
-            }
+            gameDirectory = project.file('run')
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
         }
 
         client {
-            // `./gradlew runClient -Pscreenshots`: create a showcase world, take the gallery screenshots into
-            // run-screenshots/screenshots/ and quit. Uses its own directory so run/ (shared by all branches) is untouched.
+            client()
             if (screenshots) {
-                workingDirectory project.file('run-screenshots')
-                property 'dark_enchanting.screenshots', 'true'
-                args '--width', '1920', '--height', '1080'
-                mods {
-                    "${mod_id}" {
-                        source sourceSets.screenshots
-                    }
-                }
+                gameDirectory = project.file('run-screenshots')
+                systemProperty 'dark_enchanting.screenshots', 'true'
+                programArguments.addAll '--width', '1920', '--height', '1080'
+                loadedMods = [mods."${mod_id}"]
             }
         }
 
         server {
-            args '--nogui'
+            server()
+            programArgument '--nogui'
         }
 
-        // Runs every dark_enchanting game test (including the compatibility tests in src/gametest), then exits.
-        // Uses its own directory so the throwaway test world never mixes with run/ (shared by all branches).
         gameTestServer {
-            workingDirectory project.file('run-gametest')
-            property 'forge.enabledGameTestNamespaces', mod_id
-            mods {
-                "${mod_id}" {
-                    source sourceSets.gametest
-                }
-            }
+            type = 'gameTestServer'
+            gameDirectory = project.file('run-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
     }
 }
 
+// Add dev-only source sets into the mod definition only for their respective runs.
+if (screenshots) {
+    neoForge.mods."${mod_id}".sourceSet(sourceSets.screenshots)
+}
+if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('gametest') }) {
+    neoForge.mods."${mod_id}".sourceSet(sourceSets.gametest)
+}
+
 repositories {
-    maven {
-        name = 'Modrinth'
-        url = 'https://api.modrinth.com/maven'
-        content {
-            includeGroup 'maven.modrinth'
-        }
-    }
     maven {
         name = 'Shadows of Fire'
         url = 'https://maven.shadowsoffire.dev/releases'
@@ -108,50 +103,33 @@ repositories {
     }
 }
 
-// `-Papotheosis`: dev runs load Apotheosis (and its libraries) instead of the Majrusz mods, for the Apotheosis
-// compatibility tests. The two sets are kept apart so each test suite runs against the mods it was written for.
-def apotheosisDev = project.hasProperty('apotheosis')
-
-configurations {
-    // Mods used only for compatibility testing in dev runs. Not bundled and not on the compile classpath.
-    devMods {
-        transitive = false
-    }
-}
-
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-
-    // Optional Apotheosis integration (src/main/.../compat/apotheosis): compiled against, never bundled. The code is
-    // only loaded when Apotheosis is installed. Placebo is needed because Apotheosis' API types extend its classes.
-    compileOnly fg.deobf("dev.shadowsoffire:Apotheosis:${apotheosis_version}") { transitive = false }
-    compileOnly fg.deobf("dev.shadowsoffire:Placebo:${placebo_version}") { transitive = false }
+    // Optional Apothic Enchanting integration (src/main/.../compat/apotheosis): compiled against, never bundled.
+    // Only loaded when Apothic Enchanting is installed.
+    compileOnly("dev.shadowsoffire:ApothicEnchanting:${apothic_enchanting_version}") { transitive = false }
+    compileOnly("dev.shadowsoffire:Placebo:${placebo_version}") { transitive = false }
+    compileOnly("dev.shadowsoffire:ApothicAttributes:${apothic_attributes_version}") { transitive = false }
 
     if (apotheosisDev) {
-        // Apotheosis 7.4.8 (Forge 1.20.1) and its required Placebo and Apothic Attributes.
-        devMods fg.deobf("dev.shadowsoffire:Apotheosis:${apotheosis_version}")
-        devMods fg.deobf("dev.shadowsoffire:Placebo:${placebo_version}")
-        devMods fg.deobf("dev.shadowsoffire:ApothicAttributes:${apothic_attributes_version}")
-    } else {
-        // A popular mod that adds new enchantments: Majrusz's Enchantments 1.10.8 (Forge 1.20.1)
-        // and its required Majrusz Library 7.0.8 (Modrinth version ids in gradle.properties).
-        devMods fg.deobf("maven.modrinth:majruszs-enchantments:${majruszs_enchantments_version}")
-        devMods fg.deobf("maven.modrinth:majrusz-library:${majrusz_library_version}")
+        devMods("dev.shadowsoffire:ApothicEnchanting:${apothic_enchanting_version}")
+        devMods("dev.shadowsoffire:Placebo:${placebo_version}")
+        devMods("dev.shadowsoffire:ApothicAttributes:${apothic_attributes_version}")
     }
 }
 
-// Majrusz Library discovers its classes by scanning jars in the game's ./mods folder, so it fails when loaded from
-// the Gradle classpath. Sync the remapped (official-name) jars into <run dir>/mods before each dev run instead.
-// They get a "devmod-" prefix: stale devmod jars (e.g. from another branch's Minecraft version) are removed,
-// anything else in mods/ is left alone.
 def devModsTask = { String name, String runDir ->
-    tasks.register(name, Sync) {
-        from configurations.devMods
-        into file("${runDir}/mods")
-        rename { "devmod-${it}" }
-        preserve {
-            include '**/*'
-            exclude 'devmod-*'
+    tasks.register(name) {
+        def modsDir = file("${runDir}/mods")
+        inputs.files(configurations.devMods)
+        doLast {
+            delete fileTree(modsDir) { include 'devmod-*' }
+            if (!configurations.devMods.isEmpty()) {
+                copy {
+                    from configurations.devMods
+                    into modsDir
+                    rename { "devmod-${it}" }
+                }
+            }
         }
     }
 }
@@ -159,43 +137,46 @@ def copyDevMods = devModsTask('copyDevMods', 'run')
 def copyGameTestDevMods = devModsTask('copyGameTestDevMods', 'run-gametest')
 def copyScreenshotDevMods = devModsTask('copyScreenshotDevMods', 'run-screenshots')
 
-// The game test world is throwaway; recreate it on every run.
 def cleanGameTestWorld = tasks.register('cleanGameTestWorld', Delete) {
     delete file('run-gametest/world')
 }
 
-// The showcase world and old screenshots are throwaway too.
 def cleanScreenshotRun = tasks.register('cleanScreenshotRun', Delete) {
     delete file('run-screenshots/saves'), file('run-screenshots/screenshots')
 }
 
-tasks.matching { it.name.startsWith('prepareRun') }.configureEach {
-    if (it.name.startsWith('prepareRunGameTestServer')) {
+tasks.matching { it.name.startsWith('run') }.configureEach {
+    if (it.name == 'runGameTestServer') {
         dependsOn copyGameTestDevMods, cleanGameTestWorld
-    } else if (screenshots && it.name.startsWith('prepareRunClient')) {
+    } else if (screenshots && it.name == 'runClient') {
         dependsOn copyScreenshotDevMods, cleanScreenshotRun
-    } else {
+    } else if (it.name == 'runClient' || it.name == 'runServer') {
         dependsOn copyDevMods
     }
 }
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
-            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-            forge_version: forge_version, forge_version_range: forge_version_range,
-            loader_version_range: loader_version_range,
-            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors: mod_authors, mod_description: mod_description,
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
     ]
     inputs.properties replaceProperties
 
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
     }
 }
 
 tasks.named('jar', Jar).configure {
-    // LGPL-3.0 (LICENSE) is a set of additional permissions on top of GPL-3.0 (COPYING); ship both.
     from(['LICENSE', 'COPYING']) {
         into 'META-INF'
     }
@@ -210,7 +191,6 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
         ])
     }
-    finalizedBy 'reobfJar'
 }
 
 tasks.withType(JavaCompile).configureEach {

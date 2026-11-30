@@ -51,7 +51,7 @@ public class DarkEnchanterBlockEntityRenderer implements BlockEntityRenderer<Dar
         float newPageTurningSpeed = Mth.lerp(tickDelta, blockEntity.pageTurningSpeed, blockEntity.nextPageTurningSpeed);
         this.book.setupAnim(partialTicks, Mth.clamp(m, 0.0F, 1.0F), Mth.clamp(n, 0.0F, 1.0F), newPageTurningSpeed);
         VertexConsumer vertexConsumer = BOOK_TEX.buffer(vertexConsumers, RenderType::entitySolid);
-        this.book.render(matrices, vertexConsumer, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+        this.book.render(matrices, vertexConsumer, light, overlay, -1);
         matrices.popPose();
     }
 }

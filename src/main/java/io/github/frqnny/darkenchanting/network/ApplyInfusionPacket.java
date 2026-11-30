@@ -1,5 +1,6 @@
 package io.github.frqnny.darkenchanting.network;
 
+import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.rules.Infusion;
@@ -7,33 +8,35 @@ import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.EnchantingUtils;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Client -> server: infuse the item in the open Dark Enchanter (Apotheosis' enchanting recipes). The server finds the
- * recipe again from the blocks around the table, so the client only asks.
+ * Client -> server: infuse the item in the open Dark Enchanter (Apothic Enchanting's enchanting recipes). The server
+ * finds the recipe again from the blocks around the table, so the client only asks.
  */
-public record ApplyInfusionPacket() {
+public record ApplyInfusionPacket() implements CustomPacketPayload {
 
-    public static void encode(ApplyInfusionPacket packet, FriendlyByteBuf buf) {
+    public static final Type<ApplyInfusionPacket> TYPE = new Type<>(DarkEnchanting.id("apply_infusion"));
+    public static final StreamCodec<FriendlyByteBuf, ApplyInfusionPacket> STREAM_CODEC = StreamCodec.unit(new ApplyInfusionPacket());
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static ApplyInfusionPacket decode(FriendlyByteBuf buf) {
-        return new ApplyInfusionPacket();
-    }
-
-    public static void handle(ApplyInfusionPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ServerPlayer player = ctx.get().getSender();
-        if (player != null) {
-            apply(player);
-        }
+    public static void handle(ApplyInfusionPacket packet, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer) {
+                apply(serverPlayer);
+            }
+        });
     }
 
     /**

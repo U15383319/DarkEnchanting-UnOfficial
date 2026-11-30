@@ -1,6 +1,19 @@
 # Changelog
 
-## 1.1.0 - 2026-11-30 (1.20.1 only)
+## 1.1.0 - 2026-11-30 (1.21.1 NeoForge)
+
+- Ported Dark Enchanting Umbra to Minecraft 1.21.1 on NeoForge (Java 21, zero required library dependencies):
+  - Data-driven enchantments (`Holder<Enchantment>`, `ItemEnchantments` data components, `#minecraft:curse` / `#minecraft:treasure` / `#dark_enchanting:disabled` tags) and 1.21 singular datapack paths.
+  - NeoForge `CustomPacketPayload` networking (protocol version 3).
+  - Registered NeoForge's built-in in-game `ConfigurationScreen` with translated option labels and tooltips (English, Simplified Chinese, Russian), plus block/enchantment tag translations.
+- Optional Apothic Enchanting (`apothic_enchanting` 1.6+) integration:
+  - Adapted to 1.21.1's 1:1 Eterna scale (0–100), Quanta with boolean Quantic Stability (`stable`), Arcana weight adjustment, Treasure/Filtering shelves, and `InfusionRecipe` infusion at the Dark Enchanter.
+- XP cost improvements:
+  - Removing curse enchantments now costs XP by default (`curseRemovalCostsXP`, configurable).
+  - Added `takingOffLevelsCostsXP` (default `false`) to optionally make removing ordinary enchantments cost XP instead of refunding it.
+  - Experience costs are now calculated in floating-point and rounded only at the end for better precision.
+
+## 1.1.0 - 2026-11-30 (1.20.1 Forge)
 
 - Optional Apotheosis integration (with its enchantment module enabled):
   - Apotheosis' shelves around the Dark Enchanter (2 blocks away, bottom two layers, like its own table) decide which levels can be added. By default only the levels above an enchantment's normal max need Eterna; Quanta adds to it in proportion to Rectification. See `levelGating` in the `[apotheosis]` section of the server config.

@@ -6,26 +6,24 @@ import io.github.frqnny.darkenchanting.init.ModItems;
 import io.github.frqnny.darkenchanting.init.ModMenus;
 import io.github.frqnny.darkenchanting.network.ModPackets;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
 
 @Mod(DarkEnchanting.MODID)
 public class DarkEnchanting {
-    // Forge mod ids must match [a-z][a-z0-9_]{1,63}, so the Fabric id "dark-enchanting" becomes "dark_enchanting".
+    // NeoForge/Forge mod ids must match [a-z][a-z0-9_]{1,63}, so the Fabric id "dark-enchanting" becomes "dark_enchanting".
     public static final String MODID = "dark_enchanting";
 
-    public DarkEnchanting() {
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-
+    public DarkEnchanting(IEventBus modBus, ModContainer modContainer) {
         ModBlocks.register(modBus);
         ModItems.register(modBus);
         ModMenus.register(modBus);
-        DarkEnchantingConfig.register(modBus);
-        ModPackets.init();
+        DarkEnchantingConfig.register(modContainer, modBus);
+        ModPackets.register(modBus);
     }
 
     public static ResourceLocation id(String path) {
-        return new ResourceLocation(MODID, path);
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
     }
 }

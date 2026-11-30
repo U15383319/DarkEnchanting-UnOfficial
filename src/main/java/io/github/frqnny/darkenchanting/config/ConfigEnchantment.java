@@ -1,8 +1,9 @@
 package io.github.frqnny.darkenchanting.config;
 
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -38,7 +39,8 @@ public class ConfigEnchantment {
         }
 
         String id = parts[0].trim();
-        if (id.isEmpty() || ResourceLocation.tryParse(id) == null) {
+        ResourceLocation parsedId = id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        if (parsedId == null) {
             return null;
         }
 
@@ -56,13 +58,13 @@ public class ConfigEnchantment {
             }
             float personalFactor = parts.length > 2 ? Float.parseFloat(parts[2].trim()) : 1.0F;
             float personalReceiveFactor = parts.length > 3 ? Float.parseFloat(parts[3].trim()) : 1.0F;
-            return of(ResourceLocation.tryParse(id).toString(), personalFactor, activated, personalReceiveFactor);
+            return of(parsedId.toString(), personalFactor, activated, personalReceiveFactor);
         } catch (NumberFormatException e) {
             return null;
         }
     }
 
-    public static Optional<ConfigEnchantment> getConfigEnchantmentFor(ResourceLocation id) {
+    public static Optional<ConfigEnchantment> getConfigEnchantmentFor(@Nullable ResourceLocation id) {
         if (id == null) {
             return Optional.empty();
         }
@@ -76,7 +78,7 @@ public class ConfigEnchantment {
         return Optional.empty();
     }
 
-    public static Optional<ConfigEnchantment> getConfigEnchantmentFor(Enchantment enchantment) {
-        return getConfigEnchantmentFor(ForgeRegistries.ENCHANTMENTS.getKey(enchantment));
+    public static Optional<ConfigEnchantment> getConfigEnchantmentFor(Holder<Enchantment> enchantment) {
+        return getConfigEnchantmentFor(enchantment.unwrapKey().map(ResourceKey::location).orElse(null));
     }
 }

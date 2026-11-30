@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "EGE",
-    "GDG",
+    "G G",
     "CCC"
   ],
   "key": {
@@ -12,14 +12,12 @@
     "G": {
       "item": "minecraft:gold_ingot"
     },
-    "D": {
-      "item": "minecraft:enchanting_table"
-    },
     "C": {
       "item": "minecraft:crying_obsidian"
     }
   },
   "result": {
-    "item": "dark_enchanting:dark_enchanter"
+    "id": "dark_enchanting:table_upgrade",
+    "count": 1
   }
 }

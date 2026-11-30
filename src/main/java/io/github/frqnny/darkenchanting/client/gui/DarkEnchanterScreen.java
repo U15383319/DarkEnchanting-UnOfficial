@@ -5,7 +5,6 @@ import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
 import io.github.frqnny.darkenchanting.network.ApplyInfusionPacket;
 import io.github.frqnny.darkenchanting.network.ApplyRepairPacket;
-import io.github.frqnny.darkenchanting.network.ModPackets;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.rules.Infusion;
@@ -21,6 +20,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -31,7 +31,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -40,9 +40,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Client UI of the Dark Enchanter. Ports the LibGui DarkEnchanterGUI to vanilla widgets:
- * an item slot, a scrollable list of enchantment sliders, Enchant (E) / Repair (R) buttons and a cost summary
- * drawn as a tooltip to the left of the window.
+ * Client UI of the Dark Enchanter: an item slot, a scrollable list of enchantment sliders, Enchant (E) / Repair (R) /
+ * Infuse (I) buttons and a cost summary drawn as a tooltip to the left of the window.
  */
 public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMenu> {
     private static final ResourceLocation TABLE_BACKGROUND = DarkEnchanting.id("textures/gui/background_table.png");
@@ -60,7 +59,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     // Room reserved for growing numbers (XP amounts) in the summary.
     private static final int COST_PANEL_SLACK = 24;
 
-    // Layout (relative to leftPos/topPos), taken from the LibGui version
+    // Layout (relative to leftPos/topPos)
     private static final int LIST_X = 65;
     private static final int LIST_Y = 17;
     private static final int LIST_WIDTH = 142;
@@ -74,9 +73,9 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private static final int ROW_HEIGHT = SLIDER_HEIGHT + SLIDER_SPACING;
 
     private final Player player;
-    private final Object2IntMap<Enchantment> enchantmentsToApply = new Object2IntOpenHashMap<>(15);
-    private final Object2IntMap<Enchantment> enchantmentsOnStack = new Object2IntOpenHashMap<>(15);
-    private final Map<Enchantment, EnchantmentSlider> sliderCache = new HashMap<>();
+    private final Object2IntMap<Holder<Enchantment>> enchantmentsToApply = new Object2IntOpenHashMap<>(15);
+    private final Object2IntMap<Holder<Enchantment>> enchantmentsOnStack = new Object2IntOpenHashMap<>(15);
+    private final Map<Holder<Enchantment>, EnchantmentSlider> sliderCache = new HashMap<>();
     private final List<EnchantmentSlider> enchantmentSliders = new ArrayList<>();
 
     private Button enchantButton;
@@ -126,7 +125,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
                 .bounds(this.leftPos + 35, this.topPos + 85, 20, 20)
                 .tooltip(Tooltip.create(Component.translatable("gui.dark_enchanting.repair")))
                 .build());
-        // Only shown for items the active rules can infuse (Apotheosis' enchanting recipes)
+        // Only shown for items the active rules can infuse (Apothic Enchanting's enchanting recipes)
         this.infuseButton = this.addRenderableWidget(Button.builder(Component.literal("I"), b -> this.infuse())
                 .bounds(this.leftPos + 35, this.topPos + 110, 20, 20)
                 .build());
@@ -153,8 +152,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         }
     }
 
-    // ---------------------------------------------------------------- logic (ported from DarkEnchanterGUI)
-
     private void onStackUpdate(ItemStack stack) {
         this.lastStack = stack.copy();
         this.enchantmentsOnStack.clear();
@@ -163,9 +160,10 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         this.draggingSlider = null;
         this.scrollAmount = 0;
 
-        for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
-            this.enchantmentsToApply.putIfAbsent(entry.getKey(), entry.getValue().intValue());
-            this.enchantmentsOnStack.put(entry.getKey(), entry.getValue().intValue());
+        Object2IntMap<Holder<Enchantment>> current = EnchantingUtils.getEnchantments(stack);
+        for (var entry : current.object2IntEntrySet()) {
+            this.enchantmentsToApply.putIfAbsent(entry.getKey(), entry.getIntValue());
+            this.enchantmentsOnStack.put(entry.getKey(), entry.getIntValue());
         }
         // The same rules the server checks against, read from the blocks around the table on the client.
         this.context = this.menu.access.evaluate((level, pos) -> EnchantingRules.get().createContext(level, pos, stack))
@@ -185,12 +183,13 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private void populateList() {
         this.enchantmentSliders.clear();
         ItemStack stack = this.menu.getEnchantStack();
-        for (Enchantment enchantment : EnchantingUtils.getAvailableEnchantments(stack, this.enchantmentsToApply, this.enchantmentsOnStack, this.context)) {
+        for (Holder<Enchantment> enchantment : EnchantingUtils.getAvailableEnchantments(
+                this.player.registryAccess(), stack, this.enchantmentsToApply, this.enchantmentsOnStack, this.context)) {
             this.enchantmentSliders.add(this.sliderCache.computeIfAbsent(enchantment, this::createSlider));
         }
     }
 
-    private EnchantmentSlider createSlider(Enchantment enchantment) {
+    private EnchantmentSlider createSlider(Holder<Enchantment> enchantment) {
         int value = this.enchantmentsToApply.containsKey(enchantment) ? this.enchantmentsToApply.getInt(enchantment) : 0;
         int maxLevel = EnchantingUtils.getSelectableMaxLevel(enchantment, this.enchantmentsOnStack, this.context);
         EnchantmentSlider slider = new EnchantmentSlider(this.leftPos + SLIDER_X, 0, SLIDER_WIDTH, SLIDER_HEIGHT, enchantment, Math.max(0, value),
@@ -204,7 +203,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         return slider;
     }
 
-    private void onSliderValueChange(Enchantment enchantment, int level) {
+    private void onSliderValueChange(Holder<Enchantment> enchantment, int level) {
         this.enchantmentsToApply.put(enchantment, level);
         this.fillBox();
         this.recalculateEnchantmentCost();
@@ -225,7 +224,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
             boolean enchantmentsUnchanged = true;
             for (var entry : this.enchantmentsToApply.object2IntEntrySet()) {
-                Enchantment enchantment = entry.getKey();
+                Holder<Enchantment> enchantment = entry.getKey();
                 if (!this.enchantmentsOnStack.containsKey(enchantment) || this.enchantmentsOnStack.getInt(enchantment) != entry.getIntValue()) {
                     enchantmentsUnchanged = false;
                 }
@@ -233,7 +232,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
             if (enchantmentsUnchanged) {
                 for (var entry : this.enchantmentsOnStack.object2IntEntrySet()) {
-                    Enchantment enchantment = entry.getKey();
+                    Holder<Enchantment> enchantment = entry.getKey();
                     if (!this.enchantmentsToApply.containsKey(enchantment) || this.enchantmentsToApply.getInt(enchantment) != entry.getIntValue()) {
                         enchantmentsUnchanged = false;
                     }
@@ -259,15 +258,15 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     }
 
     private void enchant() {
-        ModPackets.CHANNEL.sendToServer(new ApplyEnchantmentsPacket(new Object2IntOpenHashMap<>(this.enchantmentsToApply)));
+        PacketDistributor.sendToServer(ApplyEnchantmentsPacket.fromHolders(this.enchantmentsToApply));
     }
 
     private void repair() {
-        ModPackets.CHANNEL.sendToServer(new ApplyRepairPacket());
+        PacketDistributor.sendToServer(new ApplyRepairPacket());
     }
 
     private void infuse() {
-        ModPackets.CHANNEL.sendToServer(new ApplyInfusionPacket());
+        PacketDistributor.sendToServer(new ApplyInfusionPacket());
     }
 
     /** The tooltip lists the result and the recipe's requirements, then the price once the table meets them. */
@@ -295,7 +294,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     }
 
     private List<Component> getCostSummary() {
-        Component enchantLine = this.enchantCost > 0
+        Component enchantLine = this.enchantCost >= 0
                 ? Component.translatable("gui.dark_enchanting.pay", this.enchantCost)
                 : Component.translatable("gui.dark_enchanting.receive", -this.enchantCost);
 
@@ -315,7 +314,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
                     experienceLine, Component.empty(), Component.empty());
         }
 
-        // With table stats (e.g. Apotheosis') the sections get one blank line each, so the panel stays as tall.
         List<Component> summary = new ArrayList<>(List.of(
                 enchantHeader, enchantLine, Component.empty(),
                 repairHeader, repairLine, Component.empty(),
@@ -348,7 +346,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private void renderCostPanel(GuiGraphics graphics) {
         List<Component> summary = this.getCostSummary();
         int textWidth = this.costPanelTextWidth(summary);
-        // Right-align the panel to the window so longer translations grow to the left instead of covering the slot.
         int x = this.leftPos - COST_PANEL_GAP - TOOLTIP_FRAME - textWidth - TOOLTIP_OFFSET;
         x = Math.max(x, TOOLTIP_FRAME + 1 - TOOLTIP_OFFSET);
         graphics.renderComponentTooltip(this.font, summary, x, this.topPos + COST_PANEL_Y);
@@ -456,20 +453,19 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (this.isInList(mouseX, mouseY) || this.isOnScrollbar(mouseX, mouseY)) {
-            this.scrollAmount -= delta * ROW_HEIGHT;
+            this.scrollAmount -= scrollY * ROW_HEIGHT;
             this.clampScroll();
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     // ---------------------------------------------------------------- rendering
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderSliders(graphics, mouseX, mouseY, partialTick);
         this.renderCostPanel(graphics);
@@ -511,8 +507,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         for (Slot slot : this.menu.slots) {
             drawSlot(graphics, this.leftPos + slot.x - 1, this.topPos + slot.y - 1);
         }
-        // The texture is a 143x138 framed box (rest transparent). Draw it 12 px shorter by skipping
-        // rows of its uniform interior, matching the shortened list.
         int bgX = this.leftPos + 64;
         int bgY = this.topPos + 16;
         int bottomRows = TABLE_BG_HEIGHT - TABLE_BG_TOP_ROWS - TABLE_BG_SKIPPED_ROWS;
@@ -521,9 +515,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
                 TABLE_BG_WIDTH, bottomRows, 208, 160);
     }
 
-    /**
-     * Vanilla-style light gray panel, like LibGui's default root panel background.
-     */
     private static void drawPanel(GuiGraphics g, int x, int y, int w, int h) {
         int black = 0xFF000000;
         int white = 0xFFFFFFFF;
@@ -531,7 +522,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         int fill = 0xFFC6C6C6;
 
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
-        // outline
         g.fill(x + 2, y, x + w - 2, y + 1, black);
         g.fill(x + 2, y + h - 1, x + w - 2, y + h, black);
         g.fill(x, y + 2, x + 1, y + h - 2, black);
@@ -540,7 +530,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         g.fill(x + w - 2, y + 1, x + w - 1, y + 2, black);
         g.fill(x + 1, y + h - 2, x + 2, y + h - 1, black);
         g.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, black);
-        // highlight (top/left) and shadow (bottom/right)
         g.fill(x + 2, y + 1, x + w - 3, y + 3, white);
         g.fill(x + 1, y + 2, x + 3, y + h - 3, white);
         g.fill(x + 3, y + h - 3, x + w - 2, y + h - 1, shadow);

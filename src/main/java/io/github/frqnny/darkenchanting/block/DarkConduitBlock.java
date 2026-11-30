@@ -2,8 +2,8 @@ package io.github.frqnny.darkenchanting.block;
 
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class DarkConduitBlock extends TorchBlock {
-    public DarkConduitBlock(Properties properties, ParticleOptions particle) {
-        super(properties, particle);
+    public DarkConduitBlock(SimpleParticleType particle, Properties properties) {
+        super(particle, properties);
     }
 
     @Override

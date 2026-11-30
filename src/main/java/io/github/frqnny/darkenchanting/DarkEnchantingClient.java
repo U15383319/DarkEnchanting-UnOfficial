@@ -4,28 +4,32 @@ import io.github.frqnny.darkenchanting.client.gui.DarkEnchanterScreen;
 import io.github.frqnny.darkenchanting.client.renderer.DarkEnchanterBlockEntityRenderer;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.init.ModMenus;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 /**
- * Client-side setup. The dark conduit's cutout render type is declared in its block models ("render_type").
+ * Client-side setup. Registers the Dark Enchanter screen, block entity renderer and NeoForge's built-in config screen.
  */
-@Mod.EventBusSubscriber(modid = DarkEnchanting.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Mod(value = DarkEnchanting.MODID, dist = Dist.CLIENT)
 public final class DarkEnchantingClient {
-    private DarkEnchantingClient() {
+
+    public DarkEnchantingClient(IEventBus modBus, ModContainer modContainer) {
+        modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        modBus.addListener(this::registerMenuScreens);
+        modBus.addListener(this::registerRenderers);
     }
 
-    @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> MenuScreens.register(ModMenus.DARK_ENCHANTER.get(), DarkEnchanterScreen::new));
+    private void registerMenuScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.DARK_ENCHANTER.get(), DarkEnchanterScreen::new);
     }
 
-    @SubscribeEvent
-    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+    private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlocks.DE_BLOCK_ENTITY.get(), DarkEnchanterBlockEntityRenderer::new);
     }
 }

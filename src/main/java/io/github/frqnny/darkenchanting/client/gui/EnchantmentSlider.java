@@ -1,7 +1,9 @@
 package io.github.frqnny.darkenchanting.client.gui;
 
+import io.github.frqnny.darkenchanting.util.TagUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -9,10 +11,10 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import java.util.function.IntConsumer;
 
 /**
- * Discrete 0..maxLevel slider for a single enchantment. Replaces LibGui's WLabeledSlider.
+ * Discrete 0..maxLevel slider for a single enchantment.
  */
 public class EnchantmentSlider extends AbstractSliderButton {
-    public final Enchantment enchantment;
+    public final Holder<Enchantment> enchantment;
     private final int maxLevel;
     private final boolean treasure;
     private final IntConsumer onLevelChanged;
@@ -22,7 +24,7 @@ public class EnchantmentSlider extends AbstractSliderButton {
      * @param maxLevel highest selectable level (see EnchantingUtils#getSelectableMaxLevel)
      * @param treasure whether to show the name as a treasure enchantment
      */
-    public EnchantmentSlider(int x, int y, int width, int height, Enchantment enchantment, int level, int maxLevel, boolean treasure, IntConsumer onLevelChanged) {
+    public EnchantmentSlider(int x, int y, int width, int height, Holder<Enchantment> enchantment, int level, int maxLevel, boolean treasure, IntConsumer onLevelChanged) {
         super(x, y, width, height, Component.empty(), toValue(level, maxLevel));
         this.enchantment = enchantment;
         this.maxLevel = maxLevel;
@@ -36,9 +38,9 @@ public class EnchantmentSlider extends AbstractSliderButton {
         return maxLevel <= 0 ? 0.0D : Math.min(1.0D, Math.max(0.0D, (double) level / (double) maxLevel));
     }
 
-    public static Component getLabel(Enchantment enchantment, int level, boolean treasure) {
-        MutableComponent text = Component.translatable(enchantment.getDescriptionId());
-        if (enchantment.isCurse()) {
+    public static Component getLabel(Holder<Enchantment> enchantment, int level, boolean treasure) {
+        MutableComponent text = enchantment.value().description().copy();
+        if (TagUtils.isCurse(enchantment)) {
             text.withStyle(ChatFormatting.RED);
         } else if (treasure) {
             text.withStyle(ChatFormatting.BLUE);
@@ -47,7 +49,7 @@ public class EnchantmentSlider extends AbstractSliderButton {
         }
 
         if (level > 0) {
-            // Vanilla only translates levels 1-10; higher levels (e.g. with Apotheosis) fall back to the number.
+            // Vanilla only translates levels 1-10; higher levels (e.g. with Apothic Enchanting) fall back to the number.
             text.append(" ").append(Component.translatableWithFallback("enchantment.level." + level, String.valueOf(level)));
         }
 

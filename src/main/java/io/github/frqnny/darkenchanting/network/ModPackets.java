@@ -1,37 +1,21 @@
 package io.github.frqnny.darkenchanting.network;
 
-import io.github.frqnny.darkenchanting.DarkEnchanting;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class ModPackets {
-    // 2: ApplyInfusionPacket added (1.1.0)
-    private static final String PROTOCOL_VERSION = "2";
+    // 3: 1.21.1 NeoForge payloads
+    private static final String PROTOCOL_VERSION = "3";
 
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            DarkEnchanting.id("main"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
-    );
+    public static void register(IEventBus modBus) {
+        modBus.addListener(ModPackets::registerPayloads);
+    }
 
-    public static void init() {
-        int id = 0;
-        CHANNEL.messageBuilder(ApplyEnchantmentsPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(ApplyEnchantmentsPacket::encode)
-                .decoder(ApplyEnchantmentsPacket::decode)
-                .consumerMainThread(ApplyEnchantmentsPacket::handle)
-                .add();
-        CHANNEL.messageBuilder(ApplyRepairPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(ApplyRepairPacket::encode)
-                .decoder(ApplyRepairPacket::decode)
-                .consumerMainThread(ApplyRepairPacket::handle)
-                .add();
-        CHANNEL.messageBuilder(ApplyInfusionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(ApplyInfusionPacket::encode)
-                .decoder(ApplyInfusionPacket::decode)
-                .consumerMainThread(ApplyInfusionPacket::handle)
-                .add();
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+        registrar.playToServer(ApplyEnchantmentsPacket.TYPE, ApplyEnchantmentsPacket.STREAM_CODEC, ApplyEnchantmentsPacket::handle);
+        registrar.playToServer(ApplyRepairPacket.TYPE, ApplyRepairPacket.STREAM_CODEC, ApplyRepairPacket::handle);
+        registrar.playToServer(ApplyInfusionPacket.TYPE, ApplyInfusionPacket.STREAM_CODEC, ApplyInfusionPacket::handle);
     }
 }
