@@ -2,6 +2,7 @@
 
 ## 1.0.1 - unreleased
 
+- Config options now have translation keys and tooltips in English, Simplified Chinese and Russian (for in-game config screen mods).
 - Levels above X are shown as numbers when no translation exists.
 - Fixed: enchantment levels above the normal max (e.g. from loot or other mods) were silently removed when other enchantments on the item were changed. They are now kept and can be lowered.
 - Fixed: the server applied enchant requests for enchantments the screen does not offer (not applicable, incompatible or deactivated in the config). Such requests are now ignored.

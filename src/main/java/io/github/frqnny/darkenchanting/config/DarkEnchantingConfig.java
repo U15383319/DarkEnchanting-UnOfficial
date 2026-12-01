@@ -43,24 +43,30 @@ public final class DarkEnchantingConfig {
         ForgeConfigSpec.Builder client = new ForgeConfigSpec.Builder();
         HAS_FANCY_SHRINE_PARTICLE = client
                 .comment("Performance: Decide whether Dark Conduits emit particles.", "True means they do emit particles.")
+                .translation("config.dark_enchanting.has_fancy_shrine_particle")
                 .define("hasFancyShrineParticle", true);
         CLIENT_SPEC = client.build();
 
         ForgeConfigSpec.Builder server = new ForgeConfigSpec.Builder();
         BASE_EXPERIENCE_COST = server
                 .comment("Base experience cost for each enchantment.", "All enchantments will be worth at least this much.")
+                .translation("config.dark_enchanting.base_experience_cost")
                 .defineInRange("baseExperienceCost", 30, 0, Integer.MAX_VALUE);
         COST_FACTOR = server
                 .comment("Each enchantment's cost is multiplied by this value.")
+                .translation("config.dark_enchanting.cost_factor")
                 .defineInRange("costFactor", 1.0D, 0.0D, Double.MAX_VALUE);
         RECEIVE_FACTOR = server
                 .comment("Removing an enchantment from gear will give XP back.", "The amount received back is multiplied by this value.")
+                .translation("config.dark_enchanting.receive_factor")
                 .defineInRange("receiveFactor", 0.49D, 0.0D, Double.MAX_VALUE);
         CURSE_FACTOR = server
                 .comment("Each curse enchantment's cost is multiplied by this value.", "Curse Enchantments will show up as red on the Dark Enchanter.")
+                .translation("config.dark_enchanting.curse_factor")
                 .defineInRange("curseFactor", 3.0D, 0.0D, Double.MAX_VALUE);
         TREASURE_FACTOR = server
                 .comment("Each TREASURE enchantment's cost is multiplied by this value.", "TREASURE Enchantments will show up as blue on the Dark Enchanter.")
+                .translation("config.dark_enchanting.treasure_factor")
                 .defineInRange("treasureFactor", 4.0D, 0.0D, Double.MAX_VALUE);
         WEIGHT_FACTOR = server
                 .comment("How much an enchantment's inverted weight should be multiplied with.",
@@ -70,21 +76,26 @@ public final class DarkEnchantingConfig {
                         "and we multiply the inverted weight with the cost,",
                         "so that cost is affected by the rarity of the Enchantment.",
                         "This weightFactor allows you to modify the inverted weight.")
+                .translation("config.dark_enchanting.weight_factor")
                 .defineInRange("weightFactor", 3.0D, 0.0D, Double.MAX_VALUE);
         REPAIR_FACTOR = server
                 .comment("Repairing any item will have its cost multiplied by this value.")
+                .translation("config.dark_enchanting.repair_factor")
                 .defineInRange("repairFactor", 1.0D, 0.0D, Double.MAX_VALUE);
         BOOKSHELVES_DISCOUNT = server
                 .comment("This number represents the discount from bookshelves.", "Default: 0.4 (40%)")
+                .translation("config.dark_enchanting.bookshelves_discount")
                 .defineInRange("bookshelvesDiscount", 0.4D, 0.0D, 1.0D);
         CONDUIT_DISCOUNT = server
                 .comment("This number represents the discount from Dark Conduits.", "Default: 0.1 (10%)")
+                .translation("config.dark_enchanting.conduit_discount")
                 .defineInRange("conduitDiscount", 0.1D, 0.0D, 1.0D);
         REJECT_ABOVE_MAX_LEVEL = server
                 .comment("As a security feature, the client can no longer send packets to the server requesting above",
                         "maximum enchantment levels.",
                         "However, improper implementation from other mods can result in this check leading to undesirable effects.",
                         "For example, mods that remove the limit will likely want this config option off to ensure compatibility.")
+                .translation("config.dark_enchanting.reject_above_max_level")
                 .define("shouldRejectEnchantmentAttemptsAboveMaxValue", true);
         CONFIG_ENCHANTMENTS = server
                 .comment("This list can be used to configure specific enchantments.",
@@ -95,6 +106,7 @@ public final class DarkEnchantingConfig {
                         "    personalReceiveFactor: Removing enchantments allows you to receive back some XP. The amount received is multiplied by this value. Default: 1.0",
                         "The default list contains an example entry for Sharpness with its defaults,",
                         "and a Mending entry that gives back less XP when disenchanting, to avoid Mending XP farming.")
+                .translation("config.dark_enchanting.config_enchantments")
                 .defineListAllowEmpty(List.of("configEnchantments"),
                         () -> List.of("minecraft:sharpness,true,1.0,1.0", "minecraft:mending,true,1.0,0.5"),
                         o -> o instanceof String s && ConfigEnchantment.parse(s) != null);
