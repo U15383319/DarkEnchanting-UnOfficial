@@ -80,6 +80,9 @@ public final class ApplyEnchantmentsPacket {
             }
 
             Object2IntMap<Enchantment> currentEnchantments = new Object2IntOpenHashMap<>(EnchantmentHelper.getEnchantments(stack));
+            if (!EnchantingUtils.isRequestAllowed(stack, enchantments, currentEnchantments)) {
+                return;
+            }
             if (EnchantingUtils.applyEnchantXP(player, enchantments, currentEnchantments, BookcaseUtils.getDiscount(level, pos))) {
                 EnchantingUtils.set(enchantments, stack);
                 player.awardStat(Stats.ENCHANT_ITEM);

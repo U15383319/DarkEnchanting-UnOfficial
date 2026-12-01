@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - unreleased
+
+- Fixed: enchantment levels above the normal max (e.g. from loot or other mods) were silently removed when other enchantments on the item were changed. They are now kept and can be lowered.
+- Fixed: the server applied enchant requests for enchantments the screen does not offer (not applicable, incompatible or deactivated in the config). Such requests are now ignored.
+
 ## 1.0.0 - 2026-11-09
 
 First release of Dark Enchanting Umbra, a Forge port of Dark Enchanting 1.0.4 (Fabric 1.20.1) by Frqnny, for Minecraft 1.20.1, 1.19.2, 1.18.2 and 1.16.5.

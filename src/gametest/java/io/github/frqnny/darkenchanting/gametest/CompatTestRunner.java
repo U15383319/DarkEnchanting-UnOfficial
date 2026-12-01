@@ -44,10 +44,12 @@ public final class CompatTestRunner {
         ServerWorld level = server.overworld();
         BlockPos base = level.getSharedSpawnPos().above(100);
 
-        List<Method> tests = Arrays.stream(MajruszCompatTests.class.getDeclaredMethods())
+        List<Class<?>> testClasses = List.of(MajruszCompatTests.class, EnchantRequestTests.class);
+        List<Method> tests = testClasses.stream()
+                .flatMap(cls -> Arrays.stream(cls.getDeclaredMethods()))
                 .filter(m -> Modifier.isPublic(m.getModifiers()) && Modifier.isStatic(m.getModifiers()))
                 .filter(m -> m.getParameterCount() == 1 && m.getParameterTypes()[0] == TestHelper.class)
-                .sorted(Comparator.comparing(Method::getName))
+                .sorted(Comparator.comparing((Method m) -> m.getDeclaringClass().getSimpleName()).thenComparing(Method::getName))
                 .collect(Collectors.toList());
 
         List<String> failures = new ArrayList<>();

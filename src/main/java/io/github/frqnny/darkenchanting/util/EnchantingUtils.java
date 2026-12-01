@@ -15,6 +15,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class EnchantingUtils {
@@ -47,6 +48,55 @@ public class EnchantingUtils {
             }
         }
         return result;
+    }
+
+    /**
+     * Highest level the slider for {@code enchantment} may select: at least its normal max, extended to the level
+     * already on the stack so pre-existing levels above max (e.g. from loot or other mods) are kept and can be lowered.
+     */
+    public static int getSelectableMaxLevel(Enchantment enchantment, Object2IntMap<Enchantment> enchantmentsOnStack) {
+        return Math.max(enchantment.getMaxLevel(), enchantmentsOnStack.getOrDefault(enchantment, 0));
+    }
+
+    /**
+     * Server-side check for an enchant request: every enchantment added or raised above its current level on the stack
+     * must be enabled, applicable to the item, within its max level (unless disabled in config) and compatible with the
+     * resulting set. Keeping, lowering or removing enchantments that are already on the stack is always allowed.
+     */
+    public static boolean isRequestAllowed(ItemStack stack, Object2IntMap<Enchantment> enchantmentsToApply, Object2IntMap<Enchantment> enchantmentsOnStack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+
+        boolean checkMaxLevel = DarkEnchantingConfig.shouldRejectEnchantmentAttemptsAboveMaxValue();
+        for (var entry : enchantmentsToApply.object2IntEntrySet()) {
+            Enchantment enchantment = entry.getKey();
+            int target = entry.getIntValue();
+            if (enchantment == null || target < 0) {
+                return false;
+            }
+            if (target == 0) {
+                continue;
+            }
+
+            int current = enchantmentsOnStack.getOrDefault(enchantment, 0);
+            if (target > current) {
+                Optional<ConfigEnchantment> configEnchantment = ConfigEnchantment.getConfigEnchantmentFor(enchantment);
+                if (configEnchantment.isPresent() && !configEnchantment.get().activated) {
+                    return false;
+                }
+                if (TagUtils.isEnchantmentDisabled(enchantment) || enchantment.getMaxLevel() < 1 || !enchantment.canEnchant(stack)) {
+                    return false;
+                }
+                if (checkMaxLevel && target > enchantment.getMaxLevel()) {
+                    return false;
+                }
+                if (!isCompatible(enchantment, enchantmentsToApply, enchantmentsOnStack)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean isCompatible(Enchantment enchantment, Object2IntMap<Enchantment> enchantmentsToApply, Object2IntMap<Enchantment> enchantmentsOnStack) {
@@ -92,15 +142,18 @@ public class EnchantingUtils {
 
     public static void set(Object2IntMap<Enchantment> enchantments, ItemStack stack) {
         ListNBT nbtList = new ListNBT();
+        Map<Enchantment, Integer> current = EnchantmentHelper.getEnchantments(stack);
+        boolean shouldCheckMaxLevelEnch = DarkEnchantingConfig.shouldRejectEnchantmentAttemptsAboveMaxValue();
 
         for (var entry : enchantments.object2IntEntrySet()) {
             Enchantment enchantment = entry.getKey();
             if (enchantment != null) {
                 int i = entry.getIntValue();
                 ResourceLocation id = ForgeRegistries.ENCHANTMENTS.getKey(enchantment);
+                // Preserve levels that were already on the item above the normal max (e.g. from loot or other mods)
+                int maxAllowed = Math.max(enchantment.getMaxLevel(), current.getOrDefault(enchantment, 0));
 
-                boolean shouldCheckMaxLevelEnch = DarkEnchantingConfig.shouldRejectEnchantmentAttemptsAboveMaxValue();
-                if (id != null && i > 0 && (!shouldCheckMaxLevelEnch || i <= enchantment.getMaxLevel())) {
+                if (id != null && i > 0 && (!shouldCheckMaxLevelEnch || i <= maxAllowed)) {
                     nbtList.add(storeEnchantment(id, i));
                 }
 

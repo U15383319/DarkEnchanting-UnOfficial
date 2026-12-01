@@ -1,6 +1,7 @@
 package io.github.frqnny.darkenchanting.client.gui;
 
 import net.minecraft.client.gui.widget.AbstractSlider;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.util.text.IFormattableTextComponent;
 import net.minecraft.util.text.ITextComponent;
@@ -19,10 +20,10 @@ public class EnchantmentSlider extends AbstractSlider {
     private final IntConsumer onLevelChanged;
     private int level;
 
-    public EnchantmentSlider(int x, int y, int width, int height, Enchantment enchantment, int level, IntConsumer onLevelChanged) {
-        super(x, y, width, height, StringTextComponent.EMPTY, toValue(level, enchantment.getMaxLevel()));
+    public EnchantmentSlider(int x, int y, int width, int height, Enchantment enchantment, int level, int maxLevel, IntConsumer onLevelChanged) {
+        super(x, y, width, height, StringTextComponent.EMPTY, toValue(level, maxLevel));
         this.enchantment = enchantment;
-        this.maxLevel = enchantment.getMaxLevel();
+        this.maxLevel = maxLevel;
         this.onLevelChanged = onLevelChanged;
         this.level = level;
         this.updateMessage();
@@ -43,7 +44,11 @@ public class EnchantmentSlider extends AbstractSlider {
         }
 
         if (level > 0) {
-            text.append(" ").append(new TranslationTextComponent("enchantment.level." + level));
+            String key = "enchantment.level." + level;
+            ITextComponent levelText = I18n.exists(key)
+                    ? new TranslationTextComponent(key)
+                    : new StringTextComponent(Integer.toString(level));
+            text.append(" ").append(levelText);
         }
 
         return text;

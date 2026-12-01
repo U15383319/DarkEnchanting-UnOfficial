@@ -172,8 +172,9 @@ public class DarkEnchanterScreen extends ContainerScreen<DarkEnchanterMenu> {
 
     private EnchantmentSlider createSlider(Enchantment enchantment) {
         int value = this.enchantmentsToApply.containsKey(enchantment) ? this.enchantmentsToApply.getInt(enchantment) : 0;
+        int maxLevel = EnchantingUtils.getSelectableMaxLevel(enchantment, this.enchantmentsOnStack);
         return new EnchantmentSlider(this.leftPos + SLIDER_X, 0, SLIDER_WIDTH, SLIDER_HEIGHT, enchantment, Math.max(0, value),
-                level -> this.onSliderValueChange(enchantment, level));
+                maxLevel, level -> this.onSliderValueChange(enchantment, level));
     }
 
     private void onSliderValueChange(Enchantment enchantment, int level) {
