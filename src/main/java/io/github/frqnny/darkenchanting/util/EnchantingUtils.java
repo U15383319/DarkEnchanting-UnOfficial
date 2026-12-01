@@ -14,6 +14,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class EnchantingUtils {
@@ -46,6 +47,39 @@ public class EnchantingUtils {
             }
         }
         return result;
+    }
+
+    /**
+     * The highest level the slider for {@code enchantment} goes to: normally its max level, or the level already on
+     * the item when higher (e.g. from loot or other mods), so owned levels above max can be kept or lowered.
+     */
+    public static int getSelectableMaxLevel(Enchantment enchantment, Object2IntMap<Enchantment> enchantmentsOnStack) {
+        return Math.max(enchantment.getMaxLevel(), enchantmentsOnStack.getInt(enchantment));
+    }
+
+    /**
+     * Server-side check of an enchant request: every enchantment that is added or raised must be one the screen would
+     * offer, at a level its slider could reach. Lowering and removing is always allowed.
+     */
+    public static boolean isRequestAllowed(ItemStack stack, Object2IntMap<Enchantment> enchantmentsToApply, Object2IntMap<Enchantment> enchantmentsOnStack) {
+        List<Enchantment> available = null;
+        for (var entry : enchantmentsToApply.object2IntEntrySet()) {
+            Enchantment enchantment = entry.getKey();
+            int level = entry.getIntValue();
+            if (level <= enchantmentsOnStack.getInt(enchantment)) {
+                continue;
+            }
+            if (available == null) {
+                available = getAvailableEnchantments(stack, enchantmentsToApply, enchantmentsOnStack);
+            }
+            if (!available.contains(enchantment)) {
+                return false;
+            }
+            if (DarkEnchantingConfig.shouldRejectEnchantmentAttemptsAboveMaxValue() && level > getSelectableMaxLevel(enchantment, enchantmentsOnStack)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isCompatible(Enchantment enchantment, Object2IntMap<Enchantment> enchantmentsToApply, Object2IntMap<Enchantment> enchantmentsOnStack) {
@@ -89,7 +123,12 @@ public class EnchantingUtils {
         return canApplyXp;
     }
 
+    /**
+     * Writes {@code enchantments} to {@code stack}. With the max-level check on, levels above the enchantment's max
+     * level are dropped, except where the item already had that level.
+     */
     public static void set(Object2IntMap<Enchantment> enchantments, ItemStack stack) {
+        Map<Enchantment, Integer> current = EnchantmentHelper.getEnchantments(stack);
         ListTag nbtList = new ListTag();
 
         for (var entry : enchantments.object2IntEntrySet()) {
@@ -99,7 +138,8 @@ public class EnchantingUtils {
                 ResourceLocation id = EnchantmentHelper.getEnchantmentId(enchantment);
 
                 boolean shouldCheckMaxLevelEnch = DarkEnchantingConfig.shouldRejectEnchantmentAttemptsAboveMaxValue();
-                if (id != null && i > 0 && (!shouldCheckMaxLevelEnch || i <= enchantment.getMaxLevel())) {
+                int maxLevel = Math.max(enchantment.getMaxLevel(), current.getOrDefault(enchantment, 0));
+                if (id != null && i > 0 && (!shouldCheckMaxLevelEnch || i <= maxLevel)) {
                     nbtList.add(EnchantmentHelper.storeEnchantment(id, i));
                 }
 
