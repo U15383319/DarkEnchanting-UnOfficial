@@ -2,6 +2,7 @@ package io.github.frqnny.darkenchanting.client.gui;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -17,10 +18,10 @@ public class EnchantmentSlider extends AbstractSliderButton {
     private final IntConsumer onLevelChanged;
     private int level;
 
-    public EnchantmentSlider(int x, int y, int width, int height, Enchantment enchantment, int level, IntConsumer onLevelChanged) {
-        super(x, y, width, height, Component.empty(), toValue(level, enchantment.getMaxLevel()));
+    public EnchantmentSlider(int x, int y, int width, int height, Enchantment enchantment, int level, int maxLevel, IntConsumer onLevelChanged) {
+        super(x, y, width, height, Component.empty(), toValue(level, maxLevel));
         this.enchantment = enchantment;
-        this.maxLevel = enchantment.getMaxLevel();
+        this.maxLevel = maxLevel;
         this.onLevelChanged = onLevelChanged;
         this.level = level;
         this.updateMessage();
@@ -41,7 +42,8 @@ public class EnchantmentSlider extends AbstractSliderButton {
         }
 
         if (level > 0) {
-            text.append(" ").append(Component.translatable("enchantment.level." + level));
+            String key = "enchantment.level." + level;
+            text.append(" ").append(I18n.exists(key) ? Component.translatable(key) : Component.literal(String.valueOf(level)));
         }
 
         return text;
