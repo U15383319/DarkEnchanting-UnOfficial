@@ -11,9 +11,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:enchanting_table"
-            ]
+            "items": "#dark_enchanting:upgradeable_tables"
           }
         ]
       }

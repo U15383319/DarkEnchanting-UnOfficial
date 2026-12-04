@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
+import io.github.frqnny.darkenchanting.init.ModItems;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.rules.Infusion;
@@ -15,6 +16,7 @@ import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -24,9 +26,13 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -34,6 +40,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EnchantingTableBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -315,6 +323,84 @@ public class ApotheosisCompatTests {
                 "Refund " + refund + " must stay below the cheapest purchase " + richCost + " with the full shrine discount");
 
         LOGGER.info("[apotheosis] Silk Touch: {} XP normally, {} XP with full Arcana, {} XP back when removed", bareCost, richCost, refund);
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void apothicTableCanBeUpgradedButNotRaven(GameTestHelper helper) {
+        if (skipWithoutApotheosis(helper)) {
+            return;
+        }
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(TABLE);
+        ServerPlayer player = TestSupport.survivalPlayer(helper, pos, 10);
+
+        // 1. Cosmetic Apothic Enchanting Table can be upgraded with TableUpgradeItem.
+        helper.setBlock(TABLE, apothBlock("apothic_enchanting_table"));
+        ItemStack upgrade = new ItemStack(ModItems.TABLE_UPGRADE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, upgrade);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        InteractionResult res = upgrade.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(res == InteractionResult.SUCCESS, "TableUpgradeItem should succeed on apothic_enchanting_table, got " + res);
+        helper.assertTrue(level.getBlockState(pos).is(ModBlocks.DARK_ENCHANTER.get()), "apothic_enchanting_table was not replaced by Dark Enchanter");
+        helper.assertTrue(upgrade.isEmpty(), "TableUpgradeItem should be consumed on upgrade");
+
+        // 2. Raven Enchanting Table is a special customizable table and must NOT be upgraded.
+        Block raven = apothBlock("raven_enchanting_table");
+        helper.setBlock(TABLE, raven);
+        ItemStack upgrade2 = new ItemStack(ModItems.TABLE_UPGRADE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, upgrade2);
+        InteractionResult res2 = upgrade2.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(res2 == InteractionResult.PASS, "TableUpgradeItem should not upgrade raven_enchanting_table, got " + res2);
+        helper.assertTrue(level.getBlockState(pos).is(raven), "raven_enchanting_table should remain untouched");
+        helper.assertTrue(!upgrade2.isEmpty(), "TableUpgradeItem should not be consumed on raven_enchanting_table");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void playerMaxEternaCapsTableEterna(GameTestHelper helper) {
+        if (skipWithoutApotheosis(helper)) {
+            return;
+        }
+        BlockPos pos = placeTable(helper);
+        fillApotheosisShelves(helper, apothBlock("draconic_endshelf"));
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestSupport.survivalPlayer(helper, pos, 100);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        Holder<Enchantment> sharpness = TestSupport.holder(level, Enchantments.SHARPNESS);
+
+        int uncappedLevel = EnchantingRules.get().createContext(level, pos, sword, player).unlockedLevel(sharpness);
+        helper.assertTrue(uncappedLevel > sharpness.value().getMaxLevel(),
+                "Uncapped player should unlock Sharpness above V with draconic endshelves, got " + uncappedLevel);
+
+        var maxEternaAttr = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath(APOTH, "max_eterna"))
+                .orElseThrow(() -> new IllegalStateException("Missing apothic_enchanting:max_eterna attribute"));
+        AttributeInstance instance = player.getAttribute(maxEternaAttr);
+        helper.assertTrue(instance != null, "Player is missing apothic_enchanting:max_eterna attribute");
+        double original = instance.getBaseValue();
+        instance.setBaseValue(20.0D);
+        try {
+            EnchantingContext capped = EnchantingRules.get().createContext(level, pos, sword, player);
+            int cappedLevel = capped.unlockedLevel(sharpness);
+            helper.assertTrue(cappedLevel < uncappedLevel,
+                    "Player capped at 20 max_eterna should unlock a lower Sharpness level than uncapped (" + cappedLevel + " vs " + uncappedLevel + ")");
+
+            // Server-side enchant request above the capped player's unlocked level must be rejected.
+            int xpBefore = PlayerUtils.getTotalExperience(player);
+            ItemStack rejected = TestSupport.runEnchant(player, level, pos, sword, TestSupport.levels(sharpness, uncappedLevel));
+            helper.assertTrue(EnchantingUtils.getEnchantments(rejected).isEmpty() && PlayerUtils.getTotalExperience(player) == xpBefore,
+                    "Enchant request above player's max_eterna cap must be ignored");
+
+            // High-Eterna infusion must also be blocked when capped below the recipe's Eterna requirement.
+            ItemStack hellshelf = new ItemStack(apothBlock("hellshelf"));
+            Infusion infusion = capped.findInfusion(hellshelf);
+            helper.assertTrue(infusion != null && !infusion.isAvailable(),
+                    "Infusing Hellshelf requires more than 20 Eterna and must be unavailable when player max_eterna is 20");
+        } finally {
+            instance.setBaseValue(original);
+        }
+
         helper.succeed();
     }
 }

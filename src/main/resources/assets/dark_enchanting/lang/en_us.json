@@ -29,6 +29,8 @@
   "gui.dark_enchanting.infuse.at_most": "%s: at most %s",
   "tag.block.dark_enchanting.bookshelves": "Dark Enchanter Bookshelves",
   "tag.block.dark_enchanting.crying_obsidian": "Crying Obsidian Blocks",
+  "tag.block.dark_enchanting.upgradeable_tables": "Upgradeable Enchanting Tables",
+  "tag.item.dark_enchanting.upgradeable_tables": "Upgradeable Enchanting Tables",
   "tag.enchantment.dark_enchanting.disabled": "Disabled Enchantments",
   "dark_enchanting.configuration.title": "Dark Enchanting Umbra Config",
   "dark_enchanting.configuration.section.dark.enchanting.client.toml": "Client Settings",

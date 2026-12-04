@@ -53,7 +53,7 @@ public record ApplyInfusionPacket() implements CustomPacketPayload {
             if (stack.isEmpty()) {
                 return;
             }
-            Infusion infusion = EnchantingRules.get().createContext(level, pos, stack).findInfusion(stack);
+            Infusion infusion = EnchantingRules.get().createContext(level, pos, stack, player).findInfusion(stack);
             if (infusion == null || !infusion.isAvailable()) {
                 return;
             }

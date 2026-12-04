@@ -101,7 +101,7 @@ public record ApplyEnchantmentsPacket(Map<ResourceKey<Enchantment>, Integer> enc
             }
 
             Object2IntMap<Holder<Enchantment>> currentEnchantments = EnchantingUtils.getEnchantments(stack);
-            EnchantingContext context = EnchantingRules.get().createContext(level, pos, stack);
+            EnchantingContext context = EnchantingRules.get().createContext(level, pos, stack, player);
             // Only what the screen could offer at this table may be added (a modified client could ask for more).
             if (!EnchantingUtils.isRequestAllowed(level.registryAccess(), stack, enchantments, currentEnchantments, context)) {
                 return;

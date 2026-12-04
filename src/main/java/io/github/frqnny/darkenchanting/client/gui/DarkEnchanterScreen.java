@@ -166,8 +166,8 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
             this.enchantmentsOnStack.put(entry.getKey(), entry.getIntValue());
         }
         // The same rules the server checks against, read from the blocks around the table on the client.
-        this.context = this.menu.access.evaluate((level, pos) -> EnchantingRules.get().createContext(level, pos, stack))
-                .orElseGet(() -> EnchantingRules.get().createContext(null, null, stack));
+        this.context = this.menu.access.evaluate((level, pos) -> EnchantingRules.get().createContext(level, pos, stack, this.player))
+                .orElseGet(() -> EnchantingRules.get().createContext(null, null, stack, this.player));
         this.infusion = this.context.findInfusion(stack);
 
         this.fillBox();

@@ -1,6 +1,7 @@
 package io.github.frqnny.darkenchanting.item;
 
 import io.github.frqnny.darkenchanting.init.ModBlocks;
+import io.github.frqnny.darkenchanting.init.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -11,7 +12,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class TableUpgradeItem extends Item {
@@ -24,7 +24,7 @@ public class TableUpgradeItem extends Item {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         BlockState state = level.getBlockState(pos);
-        if (state.is(Blocks.ENCHANTING_TABLE)) {
+        if (state.is(ModTags.UPGRADEABLE_TABLES)) {
             level.setBlockAndUpdate(pos, ModBlocks.DARK_ENCHANTER.get().defaultBlockState());
             context.getItemInHand().shrink(1);
             return InteractionResult.SUCCESS;

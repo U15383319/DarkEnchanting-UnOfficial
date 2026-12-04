@@ -2,6 +2,7 @@ package io.github.frqnny.darkenchanting.rules;
 
 import io.github.frqnny.darkenchanting.compat.apotheosis.ApotheosisCompat;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,6 +19,14 @@ public interface EnchantingRules {
      * @param level null (with {@code pos}) when there is no table, e.g. in tests: then no surrounding blocks count
      */
     EnchantingContext createContext(@Nullable Level level, @Nullable BlockPos pos, ItemStack stack);
+
+    /**
+     * Player-aware overload: lets integrations respect per-player limits such as Apothic Enchanting's
+     * {@code apothic_enchanting:max_eterna} attribute.
+     */
+    default EnchantingContext createContext(@Nullable Level level, @Nullable BlockPos pos, ItemStack stack, @Nullable Player player) {
+        return createContext(level, pos, stack);
+    }
 
     /**
      * Whether a block that is not in the {@code dark_enchanting:bookshelves} tag still counts as a bookshelf for the

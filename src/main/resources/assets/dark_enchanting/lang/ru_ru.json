@@ -29,6 +29,8 @@
   "gui.dark_enchanting.infuse.at_most": "%s: не больше %s",
   "tag.block.dark_enchanting.bookshelves": "Книжные полки Тёмного стола",
   "tag.block.dark_enchanting.crying_obsidian": "Блоки плачущего обсидиана",
+  "tag.block.dark_enchanting.upgradeable_tables": "Улучшаемые столы зачарования",
+  "tag.item.dark_enchanting.upgradeable_tables": "Улучшаемые столы зачарования",
   "tag.enchantment.dark_enchanting.disabled": "Отключённые чары",
   "dark_enchanting.configuration.title": "Настройки Dark Enchanting Umbra",
   "dark_enchanting.configuration.section.dark.enchanting.client.toml": "Настройки клиента",

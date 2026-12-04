@@ -13,7 +13,7 @@
       "item": "minecraft:gold_ingot"
     },
     "D": {
-      "item": "minecraft:enchanting_table"
+      "tag": "dark_enchanting:upgradeable_tables"
     },
     "C": {
       "item": "minecraft:crying_obsidian"

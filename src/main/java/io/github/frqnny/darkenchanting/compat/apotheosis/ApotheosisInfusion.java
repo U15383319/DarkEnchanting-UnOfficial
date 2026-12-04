@@ -18,11 +18,13 @@ import java.util.List;
  */
 final class ApotheosisInfusion implements Infusion {
     private final InfusionRecipe recipe;
+    private final float eterna;
     private final EnchantmentTableStats stats;
     private final boolean available;
 
-    ApotheosisInfusion(InfusionRecipe recipe, EnchantmentTableStats stats, boolean available) {
+    ApotheosisInfusion(InfusionRecipe recipe, float eterna, EnchantmentTableStats stats, boolean available) {
         this.recipe = recipe;
+        this.eterna = eterna;
         this.stats = stats;
         this.available = available;
     }
@@ -70,7 +72,7 @@ final class ApotheosisInfusion implements Infusion {
 
         Stats min = this.recipe.getRequirements();
         Stats max = this.recipe.getMaxRequirements();
-        addRequirement(lines, "eterna", ChatFormatting.GREEN, min.eterna(), max.eterna(), this.stats.eterna(), "");
+        addRequirement(lines, "eterna", ChatFormatting.GREEN, min.eterna(), max.eterna(), this.eterna, "");
         addRequirement(lines, "quanta", ChatFormatting.RED, min.quanta(), max.quanta(), this.stats.quanta(), "%");
         addRequirement(lines, "arcana", ChatFormatting.DARK_PURPLE, min.arcana(), max.arcana(), this.stats.arcana(), "%");
         return lines;
@@ -100,6 +102,6 @@ final class ApotheosisInfusion implements Infusion {
 
     @Override
     public ItemStack assemble(ItemStack input) {
-        return this.recipe.assemble(input.copy(), this.stats.eterna(), this.stats.quanta(), this.stats.arcana());
+        return this.recipe.assemble(input.copy(), this.eterna, this.stats.quanta(), this.stats.arcana());
     }
 }

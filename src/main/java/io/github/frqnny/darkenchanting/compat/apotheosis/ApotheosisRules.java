@@ -1,6 +1,7 @@
 package io.github.frqnny.darkenchanting.compat.apotheosis;
 
 import dev.shadowsoffire.apothic_enchanting.ApothicEnchanting;
+import dev.shadowsoffire.apothic_enchanting.Ench;
 import dev.shadowsoffire.apothic_enchanting.EnchantmentInfo;
 import dev.shadowsoffire.apothic_enchanting.table.Arcana;
 import dev.shadowsoffire.apothic_enchanting.table.EnchantingStatRegistry;
@@ -22,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
@@ -50,10 +52,20 @@ final class ApotheosisRules implements EnchantingRules {
 
     @Override
     public EnchantingContext createContext(@Nullable Level level, @Nullable BlockPos pos, ItemStack stack) {
+        return createContext(level, pos, stack, null);
+    }
+
+    @Override
+    public EnchantingContext createContext(@Nullable Level level, @Nullable BlockPos pos, ItemStack stack, @Nullable Player player) {
         EnchantmentTableStats stats = level != null && pos != null
                 ? EnchantmentTableStats.gatherStats(level, pos)
                 : EnchantmentTableStats.vanilla(0);
-        return new Context(stats, pos != null ? level : null);
+        boolean hasMaxEterna = player != null && player.getAttributes().hasAttribute(Ench.Attributes.MAX_ETERNA);
+        float maxEterna = hasMaxEterna
+                ? (float) player.getAttributeValue(Ench.Attributes.MAX_ETERNA)
+                : MAX_ETERNA;
+        float effectiveEterna = hasMaxEterna ? stats.eterna(player) : stats.eterna();
+        return new Context(stats, effectiveEterna, maxEterna, pos != null ? level : null);
     }
 
     @Override
@@ -77,6 +89,8 @@ final class ApotheosisRules implements EnchantingRules {
 
     static final class Context implements EnchantingContext {
         private final EnchantmentTableStats stats;
+        private final float eterna;
+        private final float maxEterna;
         @Nullable
         private final Level level;
         private final Arcana arcana;
@@ -91,15 +105,17 @@ final class ApotheosisRules implements EnchantingRules {
         private final float maxArcanaDiscount = DarkEnchantingConfig.apotheosisMaxArcanaDiscount();
         private final float overLevelCostFactor = DarkEnchantingConfig.apotheosisOverLevelCostFactor();
 
-        Context(EnchantmentTableStats stats, @Nullable Level level) {
+        Context(EnchantmentTableStats stats, float effectiveEterna, float maxEterna, @Nullable Level level) {
             this.stats = stats;
+            this.eterna = effectiveEterna;
+            this.maxEterna = maxEterna;
             this.level = level;
             this.arcana = Arcana.getForThreshold(stats.arcana());
             // In 1.21.1 Apothic Enchanting, 1 Eterna = 1 level (minimum 3 without shelves).
             // Quanta only gives a guaranteed positive bonus when Quantic Stability is active.
-            float eterna = Math.max(3.0F, stats.eterna());
+            float eternaLevel = Math.max(3.0F, effectiveEterna);
             this.quantaBonus = stats.stable() ? stats.quanta() / 100F : 0F;
-            this.power = Mth.clamp(Math.round(eterna * (1F + this.quantaBonus)), 1, MAX_POWER);
+            this.power = Mth.clamp(Math.round(eternaLevel * (1F + this.quantaBonus)), 1, MAX_POWER);
             this.treasureAllowed = stats.treasure();
             this.blacklist = stats.blacklist();
         }
@@ -191,7 +207,7 @@ final class ApotheosisRules implements EnchantingRules {
             return List.of(
                     Component.translatable("gui.dark_enchanting.apotheosis.table_stats").withStyle(ChatFormatting.DARK_AQUA),
                     Component.translatable("gui.dark_enchanting.apotheosis.eterna", statName("eterna", ChatFormatting.GREEN),
-                            format(this.stats.eterna()), format(MAX_ETERNA)),
+                            format(this.eterna), format(this.maxEterna)),
                     Component.translatable("gui.dark_enchanting.apotheosis.percent", statName("quanta", ChatFormatting.RED), format(this.stats.quanta())),
                     Component.translatable("gui.dark_enchanting.apotheosis.percent", statName("arcana", ChatFormatting.DARK_PURPLE), format(this.stats.arcana())),
                     Component.translatable("gui.dark_enchanting.apotheosis.boolean", statName("stability", ChatFormatting.YELLOW), stabilityValue));
@@ -233,12 +249,12 @@ final class ApotheosisRules implements EnchantingRules {
             if (this.level == null || stack.isEmpty()) {
                 return null;
             }
-            InfusionRecipe match = InfusionRecipe.findMatch(this.level, stack, this.stats.eterna(), this.stats.quanta(), this.stats.arcana());
+            InfusionRecipe match = InfusionRecipe.findMatch(this.level, stack, this.eterna, this.stats.quanta(), this.stats.arcana());
             if (match != null) {
-                return new ApotheosisInfusion(match, this.stats, true);
+                return new ApotheosisInfusion(match, this.eterna, this.stats, true);
             }
             InfusionRecipe recipe = InfusionRecipe.findItemMatch(this.level, stack);
-            return recipe == null ? null : new ApotheosisInfusion(recipe, this.stats, false);
+            return recipe == null ? null : new ApotheosisInfusion(recipe, this.eterna, this.stats, false);
         }
 
         /** Apothic Enchanting's own name for a stat, in the colour its table uses. */

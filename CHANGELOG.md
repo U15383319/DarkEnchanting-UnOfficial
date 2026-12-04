@@ -7,7 +7,8 @@
   - NeoForge `CustomPacketPayload` networking (protocol version 3).
   - Registered NeoForge's built-in in-game `ConfigurationScreen` with translated option labels and tooltips (English, Simplified Chinese, Russian), plus block/enchantment tag translations.
 - Optional Apothic Enchanting (`apothic_enchanting` 1.6+) integration:
-  - Adapted to 1.21.1's 1:1 Eterna scale (0–100), Quanta with boolean Quantic Stability (`stable`), Arcana weight adjustment, Treasure/Filtering shelves, and `InfusionRecipe` infusion at the Dark Enchanter.
+  - Adapted to 1.21.1's 1:1 Eterna scale (0–100), player `apothic_enchanting:max_eterna` attribute cap, Quanta with boolean Quantic Stability (`stable`), Arcana weight adjustment, Treasure/Filtering shelves, and `InfusionRecipe` infusion at the Dark Enchanter.
+  - `TableUpgradeItem` and the Dark Enchanter recipe also accept the cosmetic `apothic_enchanting:apothic_enchanting_table` (via `#dark_enchanting:upgradeable_tables`).
 - XP cost improvements:
   - Removing curse enchantments now costs XP by default (`curseRemovalCostsXP`, configurable).
   - Added `takingOffLevelsCostsXP` (default `false`) to optionally make removing ordinary enchantments cost XP instead of refunding it.
