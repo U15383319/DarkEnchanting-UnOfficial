@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 - unreleased
+## 1.0.1 - 2026-12-04
 
 - Config options now have translation keys and tooltips in English, Simplified Chinese and Russian (for in-game config screen mods).
 - Levels above X are shown as numbers when no translation exists.
