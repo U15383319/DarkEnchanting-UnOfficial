@@ -135,7 +135,10 @@ public class DarkEnchanterMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, ModBlocks.DARK_ENCHANTER.get());
+        return this.access.evaluate((level, pos) ->
+                (level.getBlockState(pos).is(ModBlocks.DARK_ENCHANTER.get())
+                        || level.getBlockState(pos).is(ModBlocks.RAVEN_DARK_ENCHANTER.get()))
+                        && player.canInteractWithBlock(pos, 4.0D), true);
     }
 
     @Override

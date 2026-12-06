@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "dark_enchanting:dark_enchanter"
+    "dark_enchanting:dark_enchanter",
+    "dark_enchanting:raven_dark_enchanter"
   ]
 }

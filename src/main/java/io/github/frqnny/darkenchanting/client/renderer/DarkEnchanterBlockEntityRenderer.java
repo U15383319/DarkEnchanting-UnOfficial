@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.blockentity.DarkEnchanterBlockEntity;
+import io.github.frqnny.darkenchanting.blockentity.RavenDarkEnchanterBlockEntity;
 import net.minecraft.client.model.BookModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,7 +20,9 @@ import net.minecraft.world.inventory.InventoryMenu;
 public class DarkEnchanterBlockEntityRenderer implements BlockEntityRenderer<DarkEnchanterBlockEntity> {
     // Added to the block atlas by assets/minecraft/atlases/blocks.json
     public static final ResourceLocation BOOK_ID = DarkEnchanting.id("entity/book1");
+    public static final ResourceLocation RAVEN_BOOK_ID = DarkEnchanting.id("entity/raven_book");
     private static final Material BOOK_TEX = new Material(InventoryMenu.BLOCK_ATLAS, BOOK_ID);
+    private static final Material RAVEN_BOOK_TEX = new Material(InventoryMenu.BLOCK_ATLAS, RAVEN_BOOK_ID);
     private final BookModel book;
 
     public DarkEnchanterBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
@@ -50,7 +53,8 @@ public class DarkEnchanterBlockEntityRenderer implements BlockEntityRenderer<Dar
         float n = Mth.frac(newPageAngle + 0.75F) * 1.6F - 0.3F;
         float newPageTurningSpeed = Mth.lerp(tickDelta, blockEntity.pageTurningSpeed, blockEntity.nextPageTurningSpeed);
         this.book.setupAnim(partialTicks, Mth.clamp(m, 0.0F, 1.0F), Mth.clamp(n, 0.0F, 1.0F), newPageTurningSpeed);
-        VertexConsumer vertexConsumer = BOOK_TEX.buffer(vertexConsumers, RenderType::entitySolid);
+        Material material = blockEntity instanceof RavenDarkEnchanterBlockEntity ? RAVEN_BOOK_TEX : BOOK_TEX;
+        VertexConsumer vertexConsumer = material.buffer(vertexConsumers, RenderType::entitySolid);
         this.book.render(matrices, vertexConsumer, light, overlay, -1);
         matrices.popPose();
     }

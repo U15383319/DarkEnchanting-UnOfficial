@@ -1,10 +1,12 @@
 package io.github.frqnny.darkenchanting.client.gui;
 
 import io.github.frqnny.darkenchanting.DarkEnchanting;
+import io.github.frqnny.darkenchanting.blockentity.RavenDarkEnchanterBlockEntity;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
 import io.github.frqnny.darkenchanting.network.ApplyInfusionPacket;
 import io.github.frqnny.darkenchanting.network.ApplyRepairPacket;
+import io.github.frqnny.darkenchanting.network.SetRavenStatsPacket;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.rules.Infusion;
@@ -38,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Client UI of the Dark Enchanter: an item slot, a scrollable list of enchantment sliders, Enchant (E) / Repair (R) /
@@ -72,6 +75,15 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private static final int SLIDER_SPACING = 2;
     private static final int ROW_HEIGHT = SLIDER_HEIGHT + SLIDER_SPACING;
 
+    // Right-hand side panel for the Raven Dark Enchanter (only shown when Apothic Enchanting is loaded)
+    private static final int RAVEN_PANEL_GAP = 4;
+    private static final int RAVEN_PANEL_Y = 16;
+    private static final int RAVEN_PANEL_MIN_WIDTH = 116;
+    private static final int RAVEN_PANEL_HEIGHT = 124;
+    private static final int RAVEN_PANEL_PADDING = 6;
+    private static final int RAVEN_CONTROL_HEIGHT = 18;
+    private static final int RAVEN_CONTROL_SPACING = 2;
+
     private final Player player;
     private final Object2IntMap<Holder<Enchantment>> enchantmentsToApply = new Object2IntOpenHashMap<>(15);
     private final Object2IntMap<Holder<Enchantment>> enchantmentsOnStack = new Object2IntOpenHashMap<>(15);
@@ -101,6 +113,20 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private EnchantmentSlider draggingSlider;
     private boolean draggingScrollbar;
 
+    private boolean hasRavenPanel;
+    private int ravenPanelX;
+    private int ravenPanelY;
+    private int ravenPanelWidth = RAVEN_PANEL_MIN_WIDTH;
+    private int lastRavenStatsHash = Integer.MIN_VALUE;
+    private RavenStatSlider ravenEternaSlider;
+    private RavenStatSlider ravenQuantaSlider;
+    private RavenStatSlider ravenArcanaSlider;
+    private Button ravenStabilityButton;
+    private Button ravenTreasureButton;
+    private boolean ravenStable;
+    private boolean ravenTreasure;
+    private RavenStatSlider draggingRavenSlider;
+
     public DarkEnchanterScreen(DarkEnchanterMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         this.player = playerInventory.player;
@@ -115,6 +141,9 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     @Override
     protected void init() {
         super.init();
+        RavenDarkEnchanterBlockEntity raven = this.getRavenBlockEntity();
+        this.hasRavenPanel = raven != null;
+        this.ravenPanelWidth = this.hasRavenPanel ? this.computeRavenPanelWidth() : RAVEN_PANEL_MIN_WIDTH;
         this.leftPos = this.computeLeftPos();
 
         this.enchantButton = this.addRenderableWidget(Button.builder(Component.literal("E"), b -> this.enchant())
@@ -133,6 +162,8 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         this.repairButton.active = this.repairEnabled;
         this.updateInfuseButton();
 
+        this.initRavenPanel(raven);
+
         for (EnchantmentSlider slider : this.sliderCache.values()) {
             slider.setX(this.leftPos + SLIDER_X);
         }
@@ -143,12 +174,162 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         }
     }
 
+    @Nullable
+    private RavenDarkEnchanterBlockEntity getRavenBlockEntity() {
+        if (!EnchantingRules.get().supportsTableStats()) {
+            return null;
+        }
+        return this.menu.access.evaluate((level, pos) ->
+                        level.getBlockEntity(pos) instanceof RavenDarkEnchanterBlockEntity raven
+                                ? Optional.of(raven)
+                                : Optional.<RavenDarkEnchanterBlockEntity>empty())
+                .flatMap(opt -> opt)
+                .orElse(null);
+    }
+
+    private int computeRavenPanelWidth() {
+        int maxText = this.font.width(Component.translatable("gui.dark_enchanting.raven.title"));
+        maxText = Math.max(maxText, this.font.width(Component.translatable("gui.apothic_enchanting.enchant.eterna").append(": 100")));
+        maxText = Math.max(maxText, this.font.width(Component.translatable("gui.apothic_enchanting.enchant.quanta").append(": 100%")));
+        maxText = Math.max(maxText, this.font.width(Component.translatable("gui.apothic_enchanting.enchant.arcana").append(": 100%")));
+        maxText = Math.max(maxText, this.font.width(ravenToggleLabel("gui.apothic_enchanting.enchant.stability", ChatFormatting.YELLOW, true)));
+        maxText = Math.max(maxText, this.font.width(ravenToggleLabel("gui.apothic_enchanting.enchant.stability", ChatFormatting.YELLOW, false)));
+        maxText = Math.max(maxText, this.font.width(ravenToggleLabel("gui.dark_enchanting.raven.treasure", ChatFormatting.GOLD, true)));
+        maxText = Math.max(maxText, this.font.width(ravenToggleLabel("gui.dark_enchanting.raven.treasure", ChatFormatting.GOLD, false)));
+        int controlWidth = Math.max(RAVEN_PANEL_MIN_WIDTH - RAVEN_PANEL_PADDING * 2, maxText + 14);
+        int desired = controlWidth + RAVEN_PANEL_PADDING * 2;
+        return Math.min(desired, Math.max(RAVEN_PANEL_MIN_WIDTH, this.width - this.imageWidth - RAVEN_PANEL_GAP - 4));
+    }
+
+    private void initRavenPanel(@Nullable RavenDarkEnchanterBlockEntity raven) {
+        this.ravenEternaSlider = null;
+        this.ravenQuantaSlider = null;
+        this.ravenArcanaSlider = null;
+        this.ravenStabilityButton = null;
+        this.ravenTreasureButton = null;
+        this.draggingRavenSlider = null;
+        if (raven == null) {
+            this.lastRavenStatsHash = Integer.MIN_VALUE;
+            return;
+        }
+
+        this.ravenPanelX = Math.min(this.leftPos + this.imageWidth + RAVEN_PANEL_GAP, Math.max(2, this.width - this.ravenPanelWidth - 2));
+        this.ravenPanelY = this.topPos + RAVEN_PANEL_Y;
+        this.ravenStable = raven.isStable();
+        this.ravenTreasure = raven.isTreasure();
+        this.lastRavenStatsHash = raven.statsRevisionHash();
+
+        int cx = this.ravenPanelX + RAVEN_PANEL_PADDING;
+        int cy = this.ravenPanelY + 18;
+        int controlWidth = this.ravenPanelWidth - RAVEN_PANEL_PADDING * 2;
+        int step = RAVEN_CONTROL_HEIGHT + RAVEN_CONTROL_SPACING;
+        int maxEterna = EnchantingRules.get().maxPlayerEterna(this.player);
+
+        this.ravenEternaSlider = this.addRenderableWidget(new RavenStatSlider(
+                cx, cy, controlWidth, RAVEN_CONTROL_HEIGHT,
+                "gui.apothic_enchanting.enchant.eterna", ChatFormatting.GREEN,
+                Math.min(raven.getEterna(), maxEterna), maxEterna, "", v -> this.onRavenStatsChanged()));
+        this.ravenQuantaSlider = this.addRenderableWidget(new RavenStatSlider(
+                cx, cy + step, controlWidth, RAVEN_CONTROL_HEIGHT,
+                "gui.apothic_enchanting.enchant.quanta", ChatFormatting.RED,
+                raven.getQuanta(), 100, "%", v -> this.onRavenStatsChanged()));
+        this.ravenArcanaSlider = this.addRenderableWidget(new RavenStatSlider(
+                cx, cy + step * 2, controlWidth, RAVEN_CONTROL_HEIGHT,
+                "gui.apothic_enchanting.enchant.arcana", ChatFormatting.DARK_PURPLE,
+                raven.getArcana(), 100, "%", v -> this.onRavenStatsChanged()));
+        this.ravenStabilityButton = this.addRenderableWidget(Button.builder(
+                        ravenToggleLabel("gui.apothic_enchanting.enchant.stability", ChatFormatting.YELLOW, this.ravenStable),
+                        b -> {
+                            this.ravenStable = !this.ravenStable;
+                            b.setMessage(ravenToggleLabel("gui.apothic_enchanting.enchant.stability", ChatFormatting.YELLOW, this.ravenStable));
+                            this.onRavenStatsChanged();
+                        })
+                .bounds(cx, cy + step * 3, controlWidth, RAVEN_CONTROL_HEIGHT)
+                .build());
+        this.ravenTreasureButton = this.addRenderableWidget(Button.builder(
+                        ravenToggleLabel("gui.dark_enchanting.raven.treasure", ChatFormatting.GOLD, this.ravenTreasure),
+                        b -> {
+                            this.ravenTreasure = !this.ravenTreasure;
+                            b.setMessage(ravenToggleLabel("gui.dark_enchanting.raven.treasure", ChatFormatting.GOLD, this.ravenTreasure));
+                            this.onRavenStatsChanged();
+                        })
+                .bounds(cx, cy + step * 4, controlWidth, RAVEN_CONTROL_HEIGHT)
+                .build());
+    }
+
+    private static Component ravenToggleLabel(String statKey, ChatFormatting color, boolean enabled) {
+        Component value = enabled
+                ? CommonComponents.GUI_YES.copy().withStyle(ChatFormatting.GREEN)
+                : CommonComponents.GUI_NO.copy().withStyle(ChatFormatting.GRAY);
+        return Component.empty()
+                .append(Component.translatable(statKey).withStyle(color))
+                .append(": ")
+                .append(value);
+    }
+
+    private void onRavenStatsChanged() {
+        RavenDarkEnchanterBlockEntity raven = this.getRavenBlockEntity();
+        if (raven == null || this.ravenEternaSlider == null) {
+            return;
+        }
+        int eterna = this.ravenEternaSlider.getIntValue();
+        int quanta = this.ravenQuantaSlider.getIntValue();
+        int arcana = this.ravenArcanaSlider.getIntValue();
+        raven.setClientStats(eterna, quanta, arcana, this.ravenStable, this.ravenTreasure);
+        this.lastRavenStatsHash = raven.statsRevisionHash();
+        PacketDistributor.sendToServer(new SetRavenStatsPacket(eterna, quanta, arcana, this.ravenStable, this.ravenTreasure));
+        this.refreshForContextChange();
+    }
+
+    private void syncRavenWidgetsFromEntity(RavenDarkEnchanterBlockEntity raven) {
+        if (this.ravenEternaSlider == null) {
+            return;
+        }
+        this.ravenEternaSlider.setIntValue(raven.getEterna());
+        this.ravenQuantaSlider.setIntValue(raven.getQuanta());
+        this.ravenArcanaSlider.setIntValue(raven.getArcana());
+        this.ravenStable = raven.isStable();
+        this.ravenTreasure = raven.isTreasure();
+        this.ravenStabilityButton.setMessage(ravenToggleLabel("gui.apothic_enchanting.enchant.stability", ChatFormatting.YELLOW, this.ravenStable));
+        this.ravenTreasureButton.setMessage(ravenToggleLabel("gui.dark_enchanting.raven.treasure", ChatFormatting.GOLD, this.ravenTreasure));
+    }
+
+    private void refreshForContextChange() {
+        ItemStack stack = this.menu.getEnchantStack();
+        this.context = this.menu.access.evaluate((level, pos) -> EnchantingRules.get().createContext(level, pos, stack, this.player))
+                .orElseGet(() -> EnchantingRules.get().createContext(null, null, stack, this.player));
+        this.infusion = this.context.findInfusion(stack);
+
+        for (var entry : this.enchantmentsToApply.object2IntEntrySet()) {
+            Holder<Enchantment> ench = entry.getKey();
+            int owned = this.enchantmentsOnStack.getOrDefault(ench, 0);
+            int maxAllowed = this.context.isOffered(ench)
+                    ? EnchantingUtils.getSelectableMaxLevel(ench, this.enchantmentsOnStack, this.context)
+                    : owned;
+            if (entry.getIntValue() > maxAllowed) {
+                entry.setValue(maxAllowed);
+            }
+        }
+
+        this.sliderCache.clear();
+        this.draggingSlider = null;
+        this.fillBox();
+        this.recalculateEnchantmentCost();
+    }
+
     @Override
     protected void containerTick() {
         super.containerTick();
         ItemStack current = this.menu.getEnchantStack();
         if (!ItemStack.matches(this.lastStack, current)) {
             this.onStackUpdate(current);
+            return;
+        }
+        RavenDarkEnchanterBlockEntity raven = this.getRavenBlockEntity();
+        if (raven != null && raven.statsRevisionHash() != this.lastRavenStatsHash) {
+            this.lastRavenStatsHash = raven.statsRevisionHash();
+            this.syncRavenWidgetsFromEntity(raven);
+            this.refreshForContextChange();
         }
     }
 
@@ -338,9 +519,10 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
      */
     private int computeLeftPos() {
         int panelSpace = this.costPanelTextWidth(this.getCostSummary()) + COST_PANEL_SLACK + 2 * TOOLTIP_FRAME + COST_PANEL_GAP + 2;
+        int rightSpace = this.hasRavenPanel ? RAVEN_PANEL_GAP + this.ravenPanelWidth + 2 : 0;
         int centered = (this.width - this.imageWidth) / 2;
-        int maxLeft = Math.max(0, this.width - this.imageWidth);
-        return Math.max(centered, Math.min(panelSpace, maxLeft));
+        int maxLeft = Math.max(0, this.width - this.imageWidth - rightSpace);
+        return Math.max(Math.min(centered, maxLeft), Math.min(panelSpace, maxLeft));
     }
 
     private void renderCostPanel(GuiGraphics graphics) {
@@ -401,6 +583,15 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.hasRavenPanel) {
+            for (RavenStatSlider slider : new RavenStatSlider[]{this.ravenEternaSlider, this.ravenQuantaSlider, this.ravenArcanaSlider}) {
+                if (slider != null && slider.mouseClicked(mouseX, mouseY, button)) {
+                    this.draggingRavenSlider = slider;
+                    return true;
+                }
+            }
+        }
+
         if (button == 0 && this.isOnScrollbar(mouseX, mouseY)) {
             this.draggingScrollbar = true;
             this.scrollToMouse(mouseY);
@@ -422,6 +613,11 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.draggingRavenSlider != null) {
+            this.draggingRavenSlider.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            return true;
+        }
+
         if (this.draggingScrollbar) {
             this.scrollToMouse(mouseY);
             return true;
@@ -437,6 +633,13 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.draggingRavenSlider != null) {
+            RavenStatSlider slider = this.draggingRavenSlider;
+            this.draggingRavenSlider = null;
+            slider.mouseReleased(mouseX, mouseY, button);
+            return true;
+        }
+
         if (this.draggingScrollbar) {
             this.draggingScrollbar = false;
             return true;
@@ -513,6 +716,11 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         graphics.blit(TABLE_BACKGROUND, bgX, bgY, 0, 0, TABLE_BG_WIDTH, TABLE_BG_TOP_ROWS, 208, 160);
         graphics.blit(TABLE_BACKGROUND, bgX, bgY + TABLE_BG_TOP_ROWS, 0, TABLE_BG_TOP_ROWS + TABLE_BG_SKIPPED_ROWS,
                 TABLE_BG_WIDTH, bottomRows, 208, 160);
+        if (this.hasRavenPanel) {
+            drawPanel(graphics, this.ravenPanelX, this.ravenPanelY, this.ravenPanelWidth, RAVEN_PANEL_HEIGHT);
+            graphics.drawString(this.font, Component.translatable("gui.dark_enchanting.raven.title"),
+                    this.ravenPanelX + RAVEN_PANEL_PADDING, this.ravenPanelY + RAVEN_PANEL_PADDING, 0x404040, false);
+        }
     }
 
     private static void drawPanel(GuiGraphics g, int x, int y, int w, int h) {

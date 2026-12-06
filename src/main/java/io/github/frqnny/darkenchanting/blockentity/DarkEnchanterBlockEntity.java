@@ -9,12 +9,17 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class DarkEnchanterBlockEntity extends BlockEntityWithBook implements MenuProvider {
     public DarkEnchanterBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlocks.DE_BLOCK_ENTITY.get(), pos, state);
+        this(ModBlocks.DE_BLOCK_ENTITY.get(), pos, state);
+    }
+
+    protected DarkEnchanterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     @Override

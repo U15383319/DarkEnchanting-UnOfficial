@@ -5,8 +5,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class ModPackets {
-    // 3: 1.21.1 NeoForge payloads
-    private static final String PROTOCOL_VERSION = "3";
+    // 4: adds SetRavenStatsPacket for the Raven Dark Enchanter
+    private static final String PROTOCOL_VERSION = "4";
 
     public static void register(IEventBus modBus) {
         modBus.addListener(ModPackets::registerPayloads);
@@ -17,5 +17,6 @@ public class ModPackets {
         registrar.playToServer(ApplyEnchantmentsPacket.TYPE, ApplyEnchantmentsPacket.STREAM_CODEC, ApplyEnchantmentsPacket::handle);
         registrar.playToServer(ApplyRepairPacket.TYPE, ApplyRepairPacket.STREAM_CODEC, ApplyRepairPacket::handle);
         registrar.playToServer(ApplyInfusionPacket.TYPE, ApplyInfusionPacket.STREAM_CODEC, ApplyInfusionPacket::handle);
+        registrar.playToServer(SetRavenStatsPacket.TYPE, SetRavenStatsPacket.STREAM_CODEC, SetRavenStatsPacket::handle);
     }
 }

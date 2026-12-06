@@ -1,6 +1,9 @@
 {
   "itemGroup.dark_enchanting.dark_enchanting_group": "暗黑附魔",
   "block.dark_enchanting.dark_enchanter": "暗黑附魔台",
+  "block.dark_enchanting.raven_dark_enchanter": "渡鸦暗黑附魔台",
+  "block.dark_enchanting.raven_dark_enchanter.desc": "允许手动自定义神化附魔属性。",
+  "block.dark_enchanting.raven_dark_enchanter.requires_apothic": "需要安装神化附魔（Apothic Enchanting）才能自定义属性。",
   "block.dark_enchanting.dark_conduit": "暗黑支柱",
   "block.dark_enchanting.wall_dark_conduit": "暗黑支柱",
   "item.dark_enchanting.table_upgrade": "附魔台升级",
@@ -27,6 +30,8 @@
   "gui.dark_enchanting.infuse.range": "%s：%s ~ %s",
   "gui.dark_enchanting.infuse.at_least": "%s：至少 %s",
   "gui.dark_enchanting.infuse.at_most": "%s：至多 %s",
+  "gui.dark_enchanting.raven.title": "渡鸦属性",
+  "gui.dark_enchanting.raven.treasure": "宝藏",
   "tag.block.dark_enchanting.bookshelves": "暗黑附魔台可用书架",
   "tag.block.dark_enchanting.crying_obsidian": "哭泣的黑曜石方块",
   "tag.block.dark_enchanting.upgradeable_tables": "可升级的附魔台",

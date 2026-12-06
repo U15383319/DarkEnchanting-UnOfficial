@@ -1,6 +1,9 @@
 {
   "itemGroup.dark_enchanting.dark_enchanting_group": "Dark Enchanting",
   "block.dark_enchanting.dark_enchanter": "Dark Enchanter",
+  "block.dark_enchanting.raven_dark_enchanter": "Dark Enchanter of the Raven",
+  "block.dark_enchanting.raven_dark_enchanter.desc": "Allows manually customizing Apothic Enchanting stats.",
+  "block.dark_enchanting.raven_dark_enchanter.requires_apothic": "Requires Apothic Enchanting to customize stats.",
   "block.dark_enchanting.dark_conduit": "Dark Conduit",
   "block.dark_enchanting.wall_dark_conduit": "Dark Conduit",
   "item.dark_enchanting.table_upgrade": "Table Upgrade",
@@ -27,6 +30,8 @@
   "gui.dark_enchanting.infuse.range": "%s: %s to %s",
   "gui.dark_enchanting.infuse.at_least": "%s: at least %s",
   "gui.dark_enchanting.infuse.at_most": "%s: at most %s",
+  "gui.dark_enchanting.raven.title": "Raven Stats",
+  "gui.dark_enchanting.raven.treasure": "Treasure",
   "tag.block.dark_enchanting.bookshelves": "Dark Enchanter Bookshelves",
   "tag.block.dark_enchanting.crying_obsidian": "Crying Obsidian Blocks",
   "tag.block.dark_enchanting.upgradeable_tables": "Upgradeable Enchanting Tables",

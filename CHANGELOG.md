@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - 2026-12-06 (1.21.1 NeoForge)
+
+- Added the creative/debug **Dark Enchanter of the Raven** (`dark_enchanting:raven_dark_enchanter`) with an adaptive side panel to manually customize Eterna, Quanta, Arcana, Quantic Stability, and Treasure without surrounding shelves (shown in the creative tab when Apothic Enchanting is installed; safely behaves like a normal Dark Enchanter without it).
+- Respected players' `apothic_enchanting:max_eterna` attribute cap when calculating enchanting power, displaying table stats, and checking infusions.
+- `TableUpgradeItem` and the Dark Enchanter recipe now also accept the cosmetic `apothic_enchanting:apothic_enchanting_table` via `#dark_enchanting:upgradeable_tables` (excluding Apothic's `raven_enchanting_table`).
+- The network protocol version changed to `4` (`SetRavenStatsPacket`): 1.2.0 clients and servers only connect to 1.2.0.
+
 ## 1.1.0 - 2026-11-30 (1.21.1 NeoForge)
 
 - Ported Dark Enchanting Umbra to Minecraft 1.21.1 on NeoForge (Java 21, zero required library dependencies):
@@ -7,8 +14,7 @@
   - NeoForge `CustomPacketPayload` networking (protocol version 3).
   - Registered NeoForge's built-in in-game `ConfigurationScreen` with translated option labels and tooltips (English, Simplified Chinese, Russian), plus block/enchantment tag translations.
 - Optional Apothic Enchanting (`apothic_enchanting` 1.6+) integration:
-  - Adapted to 1.21.1's 1:1 Eterna scale (0–100), player `apothic_enchanting:max_eterna` attribute cap, Quanta with boolean Quantic Stability (`stable`), Arcana weight adjustment, Treasure/Filtering shelves, and `InfusionRecipe` infusion at the Dark Enchanter.
-  - `TableUpgradeItem` and the Dark Enchanter recipe also accept the cosmetic `apothic_enchanting:apothic_enchanting_table` (via `#dark_enchanting:upgradeable_tables`).
+  - Adapted to 1.21.1's 1:1 Eterna scale (0–100), Quanta with boolean Quantic Stability (`stable`), Arcana weight adjustment, Treasure/Filtering shelves, and `InfusionRecipe` infusion at the Dark Enchanter.
 - XP cost improvements:
   - Removing curse enchantments now costs XP by default (`curseRemovalCostsXP`, configurable).
   - Added `takingOffLevelsCostsXP` (default `false`) to optionally make removing ordinary enchantments cost XP instead of refunding it.

@@ -7,6 +7,7 @@ import dev.shadowsoffire.apothic_enchanting.table.Arcana;
 import dev.shadowsoffire.apothic_enchanting.table.EnchantingStatRegistry;
 import dev.shadowsoffire.apothic_enchanting.table.EnchantmentTableStats;
 import dev.shadowsoffire.apothic_enchanting.table.infusion.InfusionRecipe;
+import io.github.frqnny.darkenchanting.blockentity.RavenDarkEnchanterBlockEntity;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig.LevelGating;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
@@ -60,12 +61,35 @@ final class ApotheosisRules implements EnchantingRules {
         EnchantmentTableStats stats = level != null && pos != null
                 ? EnchantmentTableStats.gatherStats(level, pos)
                 : EnchantmentTableStats.vanilla(0);
+        if (level != null && pos != null && level.getBlockEntity(pos) instanceof RavenDarkEnchanterBlockEntity raven) {
+            stats = new EnchantmentTableStats(
+                    raven.getEterna(),
+                    raven.getQuanta(),
+                    raven.getArcana(),
+                    stats.clues(),
+                    stats.blacklist(),
+                    raven.isTreasure(),
+                    raven.isStable());
+        }
         boolean hasMaxEterna = player != null && player.getAttributes().hasAttribute(Ench.Attributes.MAX_ETERNA);
         float maxEterna = hasMaxEterna
                 ? (float) player.getAttributeValue(Ench.Attributes.MAX_ETERNA)
                 : MAX_ETERNA;
         float effectiveEterna = hasMaxEterna ? stats.eterna(player) : stats.eterna();
         return new Context(stats, effectiveEterna, maxEterna, pos != null ? level : null);
+    }
+
+    @Override
+    public boolean supportsTableStats() {
+        return true;
+    }
+
+    @Override
+    public int maxPlayerEterna(@Nullable Player player) {
+        if (player != null && player.getAttributes().hasAttribute(Ench.Attributes.MAX_ETERNA)) {
+            return Mth.clamp((int) player.getAttributeValue(Ench.Attributes.MAX_ETERNA), 0, (int) MAX_ETERNA);
+        }
+        return (int) MAX_ETERNA;
     }
 
     @Override

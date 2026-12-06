@@ -1,11 +1,14 @@
 package io.github.frqnny.darkenchanting.gametest;
 
 import io.github.frqnny.darkenchanting.DarkEnchanting;
+import io.github.frqnny.darkenchanting.blockentity.RavenDarkEnchanterBlockEntity;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
 import io.github.frqnny.darkenchanting.network.ApplyRepairPacket;
+import io.github.frqnny.darkenchanting.network.SetRavenStatsPacket;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
+import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.util.BookcaseUtils;
 import io.github.frqnny.darkenchanting.util.CostUtils;
 import io.github.frqnny.darkenchanting.util.EnchantingUtils;
@@ -153,6 +156,42 @@ public class EnchantRequestTests {
 
         helper.assertTrue(!farMenu.getEnchantStack().isEnchanted() && PlayerUtils.getTotalExperience(t.player) == xpBeforeFar,
                 "Enchant request from a player out of reach was applied");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void ravenDarkEnchanterWorksWithOrWithoutApothic(GameTestHelper helper) {
+        BlockPos rel = new BlockPos(1, 2, 1);
+        helper.setBlock(rel, ModBlocks.RAVEN_DARK_ENCHANTER.get());
+        BlockPos pos = helper.absolutePos(rel);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestSupport.survivalPlayer(helper, pos, 200);
+
+        helper.assertTrue(level.getBlockEntity(pos) instanceof RavenDarkEnchanterBlockEntity,
+                "Raven Dark Enchanter block did not create RavenDarkEnchanterBlockEntity");
+        RavenDarkEnchanterBlockEntity raven = (RavenDarkEnchanterBlockEntity) level.getBlockEntity(pos);
+
+        // Normal enchanting works on a Raven Dark Enchanter regardless of whether Apothic Enchanting is installed.
+        Holder<Enchantment> sharpness = TestSupport.holder(level, Enchantments.SHARPNESS);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        ItemStack enchanted = TestSupport.runEnchant(player, level, pos, sword, TestSupport.levels(sharpness, 5));
+        helper.assertTrue(EnchantingUtils.getEnchantments(enchanted).getInt(sharpness) == 5,
+                "Sharpness V should apply on a Raven Dark Enchanter");
+
+        // SetRavenStatsPacket updates the block entity only when table stats are supported (Apothic installed).
+        DarkEnchanterMenu menu = TestSupport.menu(player, level, pos);
+        player.containerMenu = menu;
+        SetRavenStatsPacket.apply(player, 80, 50, 60, true, true);
+        if (EnchantingRules.get().supportsTableStats()) {
+            helper.assertTrue(raven.getEterna() == 80 && raven.getQuanta() == 50 && raven.getArcana() == 60
+                            && raven.isStable() && raven.isTreasure(),
+                    "Raven Dark Enchanter stats were not saved when Apothic Enchanting is loaded");
+        } else {
+            helper.assertTrue(raven.getEterna() == 0 && raven.getQuanta() == 0 && raven.getArcana() == 0
+                            && !raven.isStable() && !raven.isTreasure(),
+                    "SetRavenStatsPacket should be ignored when Apothic Enchanting is not loaded");
+        }
+
         helper.succeed();
     }
 }

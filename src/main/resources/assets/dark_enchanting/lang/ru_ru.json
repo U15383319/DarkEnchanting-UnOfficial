@@ -1,6 +1,9 @@
 {
   "itemGroup.dark_enchanting.dark_enchanting_group": "Тёмные чары",
   "block.dark_enchanting.dark_enchanter": "Тёмный Чарадейский стол",
+  "block.dark_enchanting.raven_dark_enchanter": "Тёмный Чарадейский стол Ворона",
+  "block.dark_enchanting.raven_dark_enchanter.desc": "Позволяет вручную настраивать характеристики Apothic Enchanting.",
+  "block.dark_enchanting.raven_dark_enchanter.requires_apothic": "Для настройки характеристик требуется Apothic Enchanting.",
   "block.dark_enchanting.dark_conduit": "Тёмный факел",
   "block.dark_enchanting.wall_dark_conduit": "Тёмный факел",
   "item.dark_enchanting.table_upgrade": "Улучшение стола",
@@ -27,6 +30,8 @@
   "gui.dark_enchanting.infuse.range": "%s: от %s до %s",
   "gui.dark_enchanting.infuse.at_least": "%s: не меньше %s",
   "gui.dark_enchanting.infuse.at_most": "%s: не больше %s",
+  "gui.dark_enchanting.raven.title": "Свойства Ворона",
+  "gui.dark_enchanting.raven.treasure": "Сокровища",
   "tag.block.dark_enchanting.bookshelves": "Книжные полки Тёмного стола",
   "tag.block.dark_enchanting.crying_obsidian": "Блоки плачущего обсидиана",
   "tag.block.dark_enchanting.upgradeable_tables": "Улучшаемые столы зачарования",

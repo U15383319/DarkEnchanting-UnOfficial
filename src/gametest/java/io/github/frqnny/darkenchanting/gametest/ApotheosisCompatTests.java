@@ -5,6 +5,8 @@ import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.init.ModItems;
+import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
+import io.github.frqnny.darkenchanting.network.SetRavenStatsPacket;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import io.github.frqnny.darkenchanting.rules.EnchantingRules;
 import io.github.frqnny.darkenchanting.rules.Infusion;
@@ -400,6 +402,63 @@ public class ApotheosisCompatTests {
         } finally {
             instance.setBaseValue(original);
         }
+
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void ravenDarkEnchanterControlsAllApothicStats(GameTestHelper helper) {
+        if (skipWithoutApotheosis(helper)) {
+            return;
+        }
+        helper.setBlock(TABLE, ModBlocks.RAVEN_DARK_ENCHANTER.get());
+        BlockPos pos = helper.absolutePos(TABLE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestSupport.survivalPlayer(helper, pos, 200);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        Holder<Enchantment> sharpness = TestSupport.holder(level, Enchantments.SHARPNESS);
+        Holder<Enchantment> mending = TestSupport.holder(level, Enchantments.MENDING);
+        Holder<Enchantment> silkTouch = TestSupport.holder(level, Enchantments.SILK_TOUCH);
+        Object2IntMap<Holder<Enchantment>> none = new Object2IntOpenHashMap<>();
+
+        // Default Raven stats (0/0/0, stable=false, treasure=false) with zero shelves:
+        EnchantingContext initial = EnchantingRules.get().createContext(level, pos, sword, player);
+        helper.assertTrue(initial.unlockedLevel(sharpness) == sharpness.value().getMaxLevel(),
+                "Default Raven table (0 Eterna) should unlock Sharpness V, got " + initial.unlockedLevel(sharpness));
+        helper.assertTrue(!initial.isOffered(mending), "Default Raven table (treasure=false) should not offer Mending");
+        ItemStack hellshelf = new ItemStack(apothBlock("hellshelf"));
+        Infusion initialInfusion = initial.findInfusion(hellshelf);
+        helper.assertTrue(initialInfusion != null && !initialInfusion.isAvailable(),
+                "Hellshelf infusion must be unavailable at default Raven stats");
+        int baseSilkCost = CostUtils.getExperienceCost(TestSupport.levels(silkTouch, 1), none, initial);
+
+        // Tune Raven stats via packet to 100 Eterna, 100% Quanta, 100% Arcana, Stability=true, Treasure=true:
+        DarkEnchanterMenu menu = TestSupport.menu(player, level, pos);
+        player.containerMenu = menu;
+        SetRavenStatsPacket.apply(player, 100, 100, 100, true, true);
+
+        EnchantingContext maxed = EnchantingRules.get().createContext(level, pos, sword, player);
+        int maxSharpness = maxed.maxLevel(sharpness);
+        helper.assertTrue(maxed.unlockedLevel(sharpness) == maxSharpness && maxSharpness > sharpness.value().getMaxLevel(),
+                "Maxed Raven table (100 Eterna + 100% Quanta + Stability) should unlock max Sharpness " + maxSharpness
+                        + ", got " + maxed.unlockedLevel(sharpness));
+        helper.assertTrue(maxed.isOffered(mending), "Raven table with treasure=true should offer Mending");
+        int arcanaSilkCost = CostUtils.getExperienceCost(TestSupport.levels(silkTouch, 1), none,
+                EnchantingRules.get().createContext(level, pos, pickaxe, player));
+        helper.assertTrue(arcanaSilkCost < baseSilkCost,
+                "100% Arcana on Raven table should discount Silk Touch (" + arcanaSilkCost + " vs " + baseSilkCost + ")");
+
+        // Infusing a Hellshelf should succeed directly at the Raven Dark Enchanter with zero shelves!
+        ItemStack infused = TestSupport.runInfusion(player, level, pos, hellshelf);
+        helper.assertTrue(infused.is(apothBlock("infused_hellshelf").asItem()),
+                "Raven Dark Enchanter with maxed stats should infuse Hellshelf, got " + infused);
+
+        // Disabling treasure hides Mending again.
+        player.containerMenu = menu;
+        SetRavenStatsPacket.apply(player, 100, 0, 0, false, false);
+        EnchantingContext noTreasure = EnchantingRules.get().createContext(level, pos, sword, player);
+        helper.assertTrue(!noTreasure.isOffered(mending), "Disabling treasure on Raven table should hide Mending");
 
         helper.succeed();
     }

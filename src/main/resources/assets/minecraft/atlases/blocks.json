@@ -3,6 +3,10 @@
     {
       "type": "single",
       "resource": "dark_enchanting:entity/book1"
+    },
+    {
+      "type": "single",
+      "resource": "dark_enchanting:entity/raven_book"
     }
   ]
 }

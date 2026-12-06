@@ -1,6 +1,7 @@
 package io.github.frqnny.darkenchanting.screenshots;
 
 import io.github.frqnny.darkenchanting.DarkEnchanting;
+import io.github.frqnny.darkenchanting.blockentity.RavenDarkEnchanterBlockEntity;
 import io.github.frqnny.darkenchanting.client.gui.DarkEnchanterScreen;
 import io.github.frqnny.darkenchanting.client.gui.EnchantmentSlider;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
@@ -57,7 +58,7 @@ public final class ScreenshotDirector {
     private static final boolean ENABLED = Boolean.getBoolean("dark_enchanting.screenshots");
     private static final String APOTH = "apothic_enchanting";
 
-    private enum Step { CREATE_WORLD, WAIT_FOR_WORLD, SHRINE, CLOSE_UP, OPEN_SCREEN, PREPARE_SCREEN, SCREEN, HINT_SCROLL, HINT_HOVER, HINT, INFUSE_HOVER, INFUSE, QUIT, DONE }
+    private enum Step { CREATE_WORLD, WAIT_FOR_WORLD, SHRINE, CLOSE_UP, OPEN_SCREEN, PREPARE_SCREEN, SCREEN, HINT_SCROLL, HINT_HOVER, HINT, INFUSE_HOVER, INFUSE, RAVEN_CLOSE_UP, RAVEN_OPEN_SCREEN, RAVEN_SCREEN, QUIT, DONE }
 
     private static Step step = Step.CREATE_WORLD;
     private static int waitTicks;
@@ -152,6 +153,34 @@ public final class ScreenshotDirector {
             }
             case INFUSE -> {
                 grab(mc, "6-apotheosis-infusion.png");
+                mc.setScreen(null);
+                server.execute(() -> {
+                    ServerLevel level = server.overworld();
+                    set(level, enchanterPos, ModBlocks.RAVEN_DARK_ENCHANTER.get());
+                    if (level.getBlockEntity(enchanterPos) instanceof RavenDarkEnchanterBlockEntity raven) {
+                        raven.setStats(80, 45, 75, true, true);
+                    }
+                    moveCamera(server, new Vec3(1.75, 2.1, 1.85), new Vec3(0.5, 1.05, 0.5));
+                });
+                waitTicks = 60;
+                step = Step.RAVEN_CLOSE_UP;
+            }
+            case RAVEN_CLOSE_UP -> {
+                grab(mc, "7-raven-enchanter.png");
+                server.execute(() -> openEnchanter(server));
+                waitTicks = 20;
+                step = Step.RAVEN_OPEN_SCREEN;
+            }
+            case RAVEN_OPEN_SCREEN -> {
+                if (mc.screen instanceof DarkEnchanterScreen screen) {
+                    GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
+                    raiseEnchantmentSlider(screen, Enchantments.SHARPNESS);
+                    waitTicks = 20;
+                    step = Step.RAVEN_SCREEN;
+                }
+            }
+            case RAVEN_SCREEN -> {
+                grab(mc, "8-raven-screen.png");
                 waitTicks = 20;
                 step = Step.QUIT;
             }

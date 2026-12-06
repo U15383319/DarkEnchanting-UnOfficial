@@ -1,0 +1,9 @@
+{
+  "parent": "dark_enchanting:block/dark_enchanter",
+  "textures": {
+    "particle": "dark_enchanting:block/enchanting_table_bottom",
+    "bottom": "dark_enchanting:block/enchanting_table_bottom",
+    "top": "dark_enchanting:block/raven_enchanter_top",
+    "side": "dark_enchanting:block/raven_enchanter_side"
+  }
+}

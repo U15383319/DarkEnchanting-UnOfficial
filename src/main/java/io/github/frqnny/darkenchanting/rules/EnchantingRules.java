@@ -39,6 +39,16 @@ public interface EnchantingRules {
         return false;
     }
 
+    /** Whether the active rules support customizable table stats (e.g. Apothic Enchanting with Raven Dark Enchanter). */
+    default boolean supportsTableStats() {
+        return false;
+    }
+
+    /** Maximum Eterna value {@code player} may configure on a Raven Dark Enchanter (respecting player attributes). */
+    default int maxPlayerEterna(@Nullable Player player) {
+        return 100;
+    }
+
     static EnchantingRules get() {
         return RulesHolder.get();
     }

@@ -31,5 +31,6 @@ public final class DarkEnchantingClient {
 
     private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlocks.DE_BLOCK_ENTITY.get(), DarkEnchanterBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.RAVEN_DE_BLOCK_ENTITY.get(), DarkEnchanterBlockEntityRenderer::new);
     }
 }
