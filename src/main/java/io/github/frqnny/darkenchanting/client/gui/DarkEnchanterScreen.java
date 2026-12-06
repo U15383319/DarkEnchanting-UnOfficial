@@ -15,6 +15,7 @@ import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.client.MainWindow;
+import net.minecraft.client.MouseHelper;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.enchantment.Enchantment;
@@ -30,6 +31,7 @@ import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.TranslationTextComponent;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -55,6 +57,22 @@ public class DarkEnchanterScreen extends ContainerScreen<DarkEnchanterMenu> {
     private static final int TOOLTIP_FRAME = 3;
     // Room reserved for growing numbers (XP amounts) in the summary.
     private static final int COST_PANEL_SLACK = 24;
+
+    // ModernUI 2.x adds the fractional mouse cursor offset to every RenderTooltipEvent tooltip,
+    // even fixed-position panels. Cache its toggle reflectively so we can counter-translate PoseStack.
+    private static final Field MODERN_UI_TOOLTIP_ENABLED;
+
+    static {
+        Field tooltipField = null;
+        try {
+            Class<?> renderer = Class.forName("icyllis.modernui.forge.TooltipRenderer");
+            tooltipField = renderer.getDeclaredField("sTooltip");
+            tooltipField.setAccessible(true);
+        } catch (Throwable ignored) {
+            tooltipField = null;
+        }
+        MODERN_UI_TOOLTIP_ENABLED = tooltipField;
+    }
 
     // Layout (relative to leftPos/topPos), taken from the LibGui version
     private static final int LIST_X = 65;
@@ -284,7 +302,39 @@ public class DarkEnchanterScreen extends ContainerScreen<DarkEnchanterMenu> {
         // Right-align the panel to the window so longer translations grow to the left instead of covering the slot.
         int x = this.leftPos - COST_PANEL_GAP - TOOLTIP_FRAME - textWidth - TOOLTIP_OFFSET;
         x = Math.max(x, TOOLTIP_FRAME + 1 - TOOLTIP_OFFSET);
-        this.renderComponentTooltip(poseStack, summary, x, this.topPos + COST_PANEL_Y);
+        int y = this.topPos + COST_PANEL_Y;
+
+        if (hasModernUiTooltip() && this.minecraft != null) {
+            MainWindow window = this.minecraft.getWindow();
+            MouseHelper mouse = this.minecraft.mouseHandler;
+            float mx = (float) (mouse.xpos() * (double) window.getGuiScaledWidth() / (double) window.getScreenWidth());
+            float my = (float) (mouse.ypos() * (double) window.getGuiScaledHeight() / (double) window.getScreenHeight());
+            float partialX = mx - (int) mx;
+            float partialY = my - (int) my;
+            int panelHeight = 8 + (summary.size() > 1 ? (summary.size() - 1) * 10 + 2 : 0);
+            float maxTy = this.height - panelHeight - 5.0F;
+            float baseTy = MathHelper.clamp(y - 12.0F, 5.0F, maxTy);
+            float actualTy = MathHelper.clamp(y - 12.0F + partialY, 5.0F, maxTy);
+            float offsetY = actualTy - baseTy;
+
+            poseStack.pushPose();
+            poseStack.translate(-partialX, -offsetY, 0.0D);
+            this.renderComponentTooltip(poseStack, summary, x, y);
+            poseStack.popPose();
+        } else {
+            this.renderComponentTooltip(poseStack, summary, x, y);
+        }
+    }
+
+    private static boolean hasModernUiTooltip() {
+        if (MODERN_UI_TOOLTIP_ENABLED == null) {
+            return false;
+        }
+        try {
+            return MODERN_UI_TOOLTIP_ENABLED.getBoolean(null);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------- scrolling list
