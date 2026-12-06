@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.frqnny.darkenchanting.DarkEnchanting;
+import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
 import io.github.frqnny.darkenchanting.network.ApplyRepairPacket;
@@ -407,6 +408,24 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         this.renderSliders(poseStack, mouseX, mouseY, partialTick);
         this.renderCostPanel(poseStack);
         this.renderTooltip(poseStack, mouseX, mouseY);
+        this.renderSliderTooltip(poseStack, mouseX, mouseY);
+    }
+
+    private void renderSliderTooltip(PoseStack poseStack, int mouseX, int mouseY) {
+        if (this.draggingSlider != null || !this.menu.getCarried().isEmpty()
+                || !this.isInList(mouseX, mouseY) || !DarkEnchantingConfig.showEnchantmentDescriptions()) {
+            return;
+        }
+        int listY = this.topPos + LIST_Y;
+        for (EnchantmentSlider slider : this.enchantmentSliders) {
+            if (slider.y + SLIDER_HEIGHT >= listY && slider.y <= listY + LIST_HEIGHT && slider.isMouseOver(mouseX, mouseY)) {
+                Component description = EnchantmentSlider.getDescription(slider.enchantment);
+                if (description != null) {
+                    this.renderTooltip(poseStack, this.font.split(description, 170), mouseX, mouseY);
+                }
+                return;
+            }
+        }
     }
 
     private void renderSliders(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
