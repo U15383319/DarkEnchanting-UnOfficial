@@ -1,12 +1,16 @@
 package io.github.frqnny.darkenchanting.client.gui;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.Nullable;
 import java.util.function.IntConsumer;
 
 /**
@@ -47,6 +51,37 @@ public class EnchantmentSlider extends AbstractSliderButton {
         }
 
         return text;
+    }
+
+    /**
+     * Looks up a localized enchantment description using the community convention
+     * ({@code enchantment.<namespace>.<path>.desc}, falling back to {@code .description}),
+     * matching mods such as Enchantment Descriptions without requiring a hard dependency.
+     */
+    @Nullable
+    public static Component getDescription(Enchantment enchantment) {
+        ResourceLocation id = ForgeRegistries.ENCHANTMENTS.getKey(enchantment);
+        String key = findDescriptionKey(id != null ? Util.makeDescriptionId("enchantment", id) : null);
+        if (key == null) {
+            key = findDescriptionKey(enchantment.getDescriptionId());
+        }
+        return key != null ? Component.translatable(key).withStyle(ChatFormatting.GRAY) : null;
+    }
+
+    @Nullable
+    private static String findDescriptionKey(@Nullable String baseKey) {
+        if (baseKey == null || baseKey.isEmpty()) {
+            return null;
+        }
+        String descKey = baseKey + ".desc";
+        if (I18n.exists(descKey)) {
+            return descKey;
+        }
+        String descriptionKey = baseKey + ".description";
+        if (I18n.exists(descriptionKey)) {
+            return descriptionKey;
+        }
+        return null;
     }
 
     public int getLevel() {
