@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.0.1 - 2026-12-04
+## 1.0.1 - 2026-12-06
 
+- Hovering an enchantment slider now shows its localized description tooltip when standard `enchantment.<namespace>.<path>.desc` or `.description` language keys exist (compatible with Enchantment Descriptions and resource packs); configurable via `showEnchantmentDescriptions` in the client config.
 - Config options now have translation keys and tooltips in English, Simplified Chinese and Russian (for in-game config screen mods).
 - Levels above X are shown as numbers when no translation exists.
 - Fixed: enchantment levels above the normal max (e.g. from loot or other mods) were silently removed when other enchantments on the item were changed. They are now kept and can be lowered.

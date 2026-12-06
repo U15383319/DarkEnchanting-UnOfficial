@@ -3,12 +3,16 @@ package io.github.frqnny.darkenchanting.client.gui;
 import net.minecraft.client.gui.widget.AbstractSlider;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Util;
 import net.minecraft.util.text.IFormattableTextComponent;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.Nullable;
 import java.util.function.IntConsumer;
 
 /**
@@ -52,6 +56,37 @@ public class EnchantmentSlider extends AbstractSlider {
         }
 
         return text;
+    }
+
+    /**
+     * Looks up a localized enchantment description using the community convention
+     * ({@code enchantment.<namespace>.<path>.desc}, falling back to {@code .description}),
+     * matching mods such as Enchantment Descriptions without requiring a hard dependency.
+     */
+    @Nullable
+    public static ITextComponent getDescription(Enchantment enchantment) {
+        ResourceLocation id = ForgeRegistries.ENCHANTMENTS.getKey(enchantment);
+        String key = findDescriptionKey(id != null ? Util.makeDescriptionId("enchantment", id) : null);
+        if (key == null) {
+            key = findDescriptionKey(enchantment.getDescriptionId());
+        }
+        return key != null ? new TranslationTextComponent(key).withStyle(TextFormatting.GRAY) : null;
+    }
+
+    @Nullable
+    private static String findDescriptionKey(@Nullable String baseKey) {
+        if (baseKey == null || baseKey.isEmpty()) {
+            return null;
+        }
+        String descKey = baseKey + ".desc";
+        if (I18n.exists(descKey)) {
+            return descKey;
+        }
+        String descriptionKey = baseKey + ".description";
+        if (I18n.exists(descriptionKey)) {
+            return descriptionKey;
+        }
+        return null;
     }
 
     public int getLevel() {

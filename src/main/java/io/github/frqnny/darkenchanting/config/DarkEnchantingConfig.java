@@ -23,6 +23,7 @@ public final class DarkEnchantingConfig {
     public static final ForgeConfigSpec SERVER_SPEC;
 
     private static final ForgeConfigSpec.BooleanValue HAS_FANCY_SHRINE_PARTICLE;
+    private static final ForgeConfigSpec.BooleanValue SHOW_ENCHANTMENT_DESCRIPTIONS;
 
     private static final ForgeConfigSpec.IntValue BASE_EXPERIENCE_COST;
     private static final ForgeConfigSpec.DoubleValue COST_FACTOR;
@@ -44,6 +45,12 @@ public final class DarkEnchantingConfig {
                 .comment("Performance: Decide whether Dark Conduits emit particles.", "True means they do emit particles.")
                 .translation("config.dark_enchanting.has_fancy_shrine_particle")
                 .define("hasFancyShrineParticle", true);
+        SHOW_ENCHANTMENT_DESCRIPTIONS = client
+                .comment("Show enchantment descriptions when hovering enchantment sliders.",
+                        "Automatically uses standard enchantment.<namespace>.<path>.desc / .description language keys",
+                        "(compatible with Enchantment Descriptions and similar mods or resource packs).")
+                .translation("config.dark_enchanting.show_enchantment_descriptions")
+                .define("showEnchantmentDescriptions", true);
         CLIENT_SPEC = client.build();
 
         ForgeConfigSpec.Builder server = new ForgeConfigSpec.Builder();
@@ -149,6 +156,10 @@ public final class DarkEnchantingConfig {
 
     public static boolean hasFancyShrineParticle() {
         return get(CLIENT_SPEC, HAS_FANCY_SHRINE_PARTICLE);
+    }
+
+    public static boolean showEnchantmentDescriptions() {
+        return get(CLIENT_SPEC, SHOW_ENCHANTMENT_DESCRIPTIONS);
     }
 
     public static int baseExperienceCost() {
