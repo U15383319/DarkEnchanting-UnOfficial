@@ -7,6 +7,7 @@
 - Levels above X are shown as numbers when no translation exists.
 - Fixed: enchantment levels above the normal max (e.g. from loot or other mods) were silently removed when other enchantments on the item were changed. They are now kept and can be lowered.
 - Fixed: the server applied enchant requests for enchantments the screen does not offer (not applicable, incompatible or deactivated in the config). Such requests are now ignored.
+- Fixed: worked around ModernUI adding sub-pixel cursor offsets to fixed-position tooltips, preventing the left cost panel from jittering when moving the mouse.
 
 ## 1.0.0 - 2026-11-09
 
