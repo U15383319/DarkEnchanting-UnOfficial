@@ -174,7 +174,7 @@ public final class ScreenshotDirector {
             case RAVEN_OPEN_SCREEN -> {
                 if (mc.screen instanceof DarkEnchanterScreen screen) {
                     GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
-                    raiseEnchantmentSlider(screen, Enchantments.SHARPNESS);
+                    hoverEnchantmentSlider(mc, screen, ResourceLocation.fromNamespaceAndPath(APOTH, "knowledge_of_the_ages"));
                     waitTicks = 20;
                     step = Step.RAVEN_SCREEN;
                 }
@@ -336,6 +336,27 @@ public final class ScreenshotDirector {
             LOGGER.warn("[screenshots] target slider {} not visible", target.location());
         } catch (ReflectiveOperationException e) {
             LOGGER.error("[screenshots] could not raise slider", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void hoverEnchantmentSlider(Minecraft mc, DarkEnchanterScreen screen, ResourceLocation targetId) {
+        try {
+            Field slidersField = DarkEnchanterScreen.class.getDeclaredField("enchantmentSliders");
+            slidersField.setAccessible(true);
+            List<EnchantmentSlider> sliders = (List<EnchantmentSlider>) slidersField.get(screen);
+            int listTop = intField(screen, "topPos") + 17;
+            for (EnchantmentSlider slider : sliders) {
+                boolean matches = slider.enchantment.unwrapKey().map(k -> k.location().equals(targetId)).orElse(false);
+                if (matches && slider.getY() >= listTop) {
+                    hover(mc, slider.getX() + 40, slider.getY() + slider.getHeight() / 2.0D);
+                    LOGGER.info("[screenshots] hovering description slider {}", targetId);
+                    return;
+                }
+            }
+            LOGGER.warn("[screenshots] target slider {} not visible for hover", targetId);
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("[screenshots] could not hover slider", e);
         }
     }
 

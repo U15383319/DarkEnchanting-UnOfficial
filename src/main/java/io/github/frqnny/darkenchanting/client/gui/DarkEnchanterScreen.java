@@ -2,6 +2,7 @@ package io.github.frqnny.darkenchanting.client.gui;
 
 import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.blockentity.RavenDarkEnchanterBlockEntity;
+import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import io.github.frqnny.darkenchanting.network.ApplyEnchantmentsPacket;
 import io.github.frqnny.darkenchanting.network.ApplyInfusionPacket;
@@ -378,12 +379,27 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         EnchantmentSlider slider = new EnchantmentSlider(this.leftPos + SLIDER_X, 0, SLIDER_WIDTH, SLIDER_HEIGHT, enchantment, Math.max(0, value),
                 maxLevel, this.context.isTreasure(enchantment),
                 level -> this.onSliderValueChange(enchantment, level));
-        // Why the slider stops here (e.g. the Eterna the next level needs); shown when hovering it.
+        // Combine localized description (e.g. from Enchantment Descriptions or modded .desc keys) with any rule hint.
+        Component description = DarkEnchantingConfig.showEnchantmentDescriptions()
+                ? EnchantmentSlider.getDescription(enchantment)
+                : null;
         Component hint = this.context.levelHint(enchantment, this.enchantmentsOnStack.getInt(enchantment));
-        if (hint != null) {
-            slider.setTooltip(Tooltip.create(hint));
+        Component tooltip = combineSliderTooltip(description, hint);
+        if (tooltip != null) {
+            slider.setTooltip(Tooltip.create(tooltip));
         }
         return slider;
+    }
+
+    @Nullable
+    private static Component combineSliderTooltip(@Nullable Component description, @Nullable Component hint) {
+        if (description == null) {
+            return hint;
+        }
+        if (hint == null) {
+            return description;
+        }
+        return Component.empty().append(description).append(CommonComponents.NEW_LINE).append(hint);
     }
 
     private void onSliderValueChange(Holder<Enchantment> enchantment, int level) {

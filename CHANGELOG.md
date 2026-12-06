@@ -2,6 +2,7 @@
 
 ## 1.2.0 - 2026-12-06 (1.21.1 NeoForge)
 
+- Added optional enchantment description tooltips when hovering sliders in the Dark Enchanter: automatically reads standard `enchantment.<ns>.<path>.desc` / `.description` translation keys (compatible with Enchantment Descriptions, Apothic Enchanting, and resource packs; toggleable via client config `showEnchantmentDescriptions`).
 - Added the **Dark Enchanter of the Raven** (`dark_enchanting:raven_dark_enchanter`) with a compact vanilla-styled Raven Stats panel below the left cost tooltip (leaving the right side free for JEI/EMI/REI) to manually customize Eterna, Quanta, Arcana, Quantic Stability, and Treasure without surrounding shelves (craftable from `apothic_enchanting:raven_enchanting_table` or upgraded via `TableUpgradeItem` when Apothic Enchanting is installed; safely behaves like a normal Dark Enchanter without it).
 - Respected players' `apothic_enchanting:max_eterna` attribute cap when calculating enchanting power, displaying table stats, and checking infusions.
 - `TableUpgradeItem` and the Dark Enchanter recipe now also accept the cosmetic `apothic_enchanting:apothic_enchanting_table` via `#dark_enchanting:upgradeable_tables`, while `apothic_enchanting:raven_enchanting_table` upgrades directly into the Raven Dark Enchanter via `#dark_enchanting:upgradeable_raven_tables`.
