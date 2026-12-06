@@ -36,6 +36,7 @@
   "tag.block.dark_enchanting.crying_obsidian": "哭泣的黑曜石方块",
   "tag.block.dark_enchanting.upgradeable_tables": "可升级的附魔台",
   "tag.item.dark_enchanting.upgradeable_tables": "可升级的附魔台",
+  "tag.block.dark_enchanting.upgradeable_raven_tables": "可升级的渡鸦附魔台",
   "tag.enchantment.dark_enchanting.disabled": "已禁用的附魔",
   "dark_enchanting.configuration.title": "暗黑附魔配置",
   "dark_enchanting.configuration.section.dark.enchanting.client.toml": "客户端设置",

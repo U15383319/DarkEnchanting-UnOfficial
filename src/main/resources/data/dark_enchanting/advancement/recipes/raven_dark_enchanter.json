@@ -1,0 +1,40 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apothic_enchanting"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "rewards": {
+    "recipes": [
+      "dark_enchanting:raven_dark_enchanter"
+    ]
+  },
+  "criteria": {
+    "has_raven_enchanting_table": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "apothic_enchanting:raven_enchanting_table"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "dark_enchanting:raven_dark_enchanter"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_raven_enchanting_table",
+      "has_the_recipe"
+    ]
+  ]
+}

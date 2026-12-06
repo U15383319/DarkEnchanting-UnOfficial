@@ -36,6 +36,7 @@
   "tag.block.dark_enchanting.crying_obsidian": "Блоки плачущего обсидиана",
   "tag.block.dark_enchanting.upgradeable_tables": "Улучшаемые столы зачарования",
   "tag.item.dark_enchanting.upgradeable_tables": "Улучшаемые столы зачарования",
+  "tag.block.dark_enchanting.upgradeable_raven_tables": "Улучшаемые столы Ворона",
   "tag.enchantment.dark_enchanting.disabled": "Отключённые чары",
   "dark_enchanting.configuration.title": "Настройки Dark Enchanting Umbra",
   "dark_enchanting.configuration.section.dark.enchanting.client.toml": "Настройки клиента",

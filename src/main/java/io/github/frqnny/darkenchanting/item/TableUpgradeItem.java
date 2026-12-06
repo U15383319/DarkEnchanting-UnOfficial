@@ -28,6 +28,10 @@ public class TableUpgradeItem extends Item {
             level.setBlockAndUpdate(pos, ModBlocks.DARK_ENCHANTER.get().defaultBlockState());
             context.getItemInHand().shrink(1);
             return InteractionResult.SUCCESS;
+        } else if (state.is(ModTags.UPGRADEABLE_RAVEN_TABLES)) {
+            level.setBlockAndUpdate(pos, ModBlocks.RAVEN_DARK_ENCHANTER.get().defaultBlockState());
+            context.getItemInHand().shrink(1);
+            return InteractionResult.SUCCESS;
         } else if (context.getPlayer() != null) {
             context.getPlayer().displayClientMessage(Component.translatable("message.dark_enchanting.table_upgrade"), true);
         }

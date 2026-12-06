@@ -36,6 +36,7 @@
   "tag.block.dark_enchanting.crying_obsidian": "Crying Obsidian Blocks",
   "tag.block.dark_enchanting.upgradeable_tables": "Upgradeable Enchanting Tables",
   "tag.item.dark_enchanting.upgradeable_tables": "Upgradeable Enchanting Tables",
+  "tag.block.dark_enchanting.upgradeable_raven_tables": "Upgradeable Raven Tables",
   "tag.enchantment.dark_enchanting.disabled": "Disabled Enchantments",
   "dark_enchanting.configuration.title": "Dark Enchanting Umbra Config",
   "dark_enchanting.configuration.section.dark.enchanting.client.toml": "Client Settings",

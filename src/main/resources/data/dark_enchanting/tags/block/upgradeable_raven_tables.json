@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "apothic_enchanting:raven_enchanting_table",
+      "required": false
+    }
+  ]
+}

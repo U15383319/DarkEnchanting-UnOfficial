@@ -16,4 +16,6 @@ public class ModTags {
     // Enchanting tables that TableUpgradeItem can upgrade and the Dark Enchanter recipe accepts (vanilla + optional Apothic cosmetic table).
     public static final TagKey<Block> UPGRADEABLE_TABLES = TagKey.create(Registries.BLOCK, DarkEnchanting.id("upgradeable_tables"));
     public static final TagKey<Item> UPGRADEABLE_TABLE_ITEMS = TagKey.create(Registries.ITEM, DarkEnchanting.id("upgradeable_tables"));
+    // Raven enchanting tables that TableUpgradeItem upgrades directly into the Raven Dark Enchanter.
+    public static final TagKey<Block> UPGRADEABLE_RAVEN_TABLES = TagKey.create(Registries.BLOCK, DarkEnchanting.id("upgradeable_raven_tables"));
 }

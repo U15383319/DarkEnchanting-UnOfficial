@@ -329,7 +329,7 @@ public class ApotheosisCompatTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void apothicTableCanBeUpgradedButNotRaven(GameTestHelper helper) {
+    public static void apothicTablesUpgradeToMatchingDarkEnchanters(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
         }
@@ -337,7 +337,7 @@ public class ApotheosisCompatTests {
         BlockPos pos = helper.absolutePos(TABLE);
         ServerPlayer player = TestSupport.survivalPlayer(helper, pos, 10);
 
-        // 1. Cosmetic Apothic Enchanting Table can be upgraded with TableUpgradeItem.
+        // 1. Cosmetic Apothic Enchanting Table upgrades to the normal Dark Enchanter.
         helper.setBlock(TABLE, apothBlock("apothic_enchanting_table"));
         ItemStack upgrade = new ItemStack(ModItems.TABLE_UPGRADE.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, upgrade);
@@ -347,15 +347,20 @@ public class ApotheosisCompatTests {
         helper.assertTrue(level.getBlockState(pos).is(ModBlocks.DARK_ENCHANTER.get()), "apothic_enchanting_table was not replaced by Dark Enchanter");
         helper.assertTrue(upgrade.isEmpty(), "TableUpgradeItem should be consumed on upgrade");
 
-        // 2. Raven Enchanting Table is a special customizable table and must NOT be upgraded.
-        Block raven = apothBlock("raven_enchanting_table");
-        helper.setBlock(TABLE, raven);
+        // 2. Raven Enchanting Table upgrades directly to the Raven Dark Enchanter.
+        helper.setBlock(TABLE, apothBlock("raven_enchanting_table"));
         ItemStack upgrade2 = new ItemStack(ModItems.TABLE_UPGRADE.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, upgrade2);
         InteractionResult res2 = upgrade2.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-        helper.assertTrue(res2 == InteractionResult.PASS, "TableUpgradeItem should not upgrade raven_enchanting_table, got " + res2);
-        helper.assertTrue(level.getBlockState(pos).is(raven), "raven_enchanting_table should remain untouched");
-        helper.assertTrue(!upgrade2.isEmpty(), "TableUpgradeItem should not be consumed on raven_enchanting_table");
+        helper.assertTrue(res2 == InteractionResult.SUCCESS, "TableUpgradeItem should succeed on raven_enchanting_table, got " + res2);
+        helper.assertTrue(level.getBlockState(pos).is(ModBlocks.RAVEN_DARK_ENCHANTER.get()), "raven_enchanting_table was not replaced by Raven Dark Enchanter");
+        helper.assertTrue(upgrade2.isEmpty(), "TableUpgradeItem should be consumed when upgrading raven_enchanting_table");
+
+        // 3. The conditional crafting recipe dark_enchanting:raven_dark_enchanter is loaded when Apothic Enchanting is present.
+        var recipe = level.getServer().getRecipeManager().byKey(DarkEnchanting.id("raven_dark_enchanter"));
+        helper.assertTrue(recipe.isPresent(), "Recipe dark_enchanting:raven_dark_enchanter should be loaded when Apothic Enchanting is installed");
+        helper.assertTrue(recipe.get().value().getResultItem(level.registryAccess()).is(ModItems.RAVEN_DARK_ENCHANTER.get()),
+                "Recipe dark_enchanting:raven_dark_enchanter should output Raven Dark Enchanter");
 
         helper.succeed();
     }
