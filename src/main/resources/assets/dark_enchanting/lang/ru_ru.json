@@ -28,6 +28,8 @@
   "gui.dark_enchanting.infuse.at_most": "%s: не больше %s",
   "config.dark_enchanting.has_fancy_shrine_particle": "Частицы святилища",
   "config.dark_enchanting.has_fancy_shrine_particle.tooltip": "Определяет, испускают ли тёмные факелы частицы.",
+  "config.dark_enchanting.show_enchantment_descriptions": "Описания чар",
+  "config.dark_enchanting.show_enchantment_descriptions.tooltip": "Показывать описание чар при наведении на ползунок, если доступны ключи .desc / .description (например, из Enchantment Descriptions).",
   "config.dark_enchanting.base_experience_cost": "Базовая стоимость опыта",
   "config.dark_enchanting.base_experience_cost.tooltip": "Базовая стоимость опыта для каждого чара. Любые чары стоят не меньше этого значения.",
   "config.dark_enchanting.cost_factor": "Множитель стоимости",

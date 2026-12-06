@@ -1,10 +1,15 @@
 package io.github.frqnny.darkenchanting.client.gui;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.IntConsumer;
 
@@ -52,6 +57,45 @@ public class EnchantmentSlider extends AbstractSliderButton {
         }
 
         return text;
+    }
+
+    /**
+     * Looks up a localized description for {@code enchantment} using the standard Enchantment Descriptions
+     * ({@code enchantment.<ns>.<path>.desc}) and {@code .description} language keys, returning null when absent.
+     */
+    @Nullable
+    public static Component getDescription(Enchantment enchantment) {
+        String key = findDescriptionKey(enchantment);
+        return key != null ? Component.translatable(key).withStyle(ChatFormatting.GRAY) : null;
+    }
+
+    @Nullable
+    private static String findDescriptionKey(Enchantment enchantment) {
+        ResourceLocation id = ForgeRegistries.ENCHANTMENTS.getKey(enchantment);
+        String primary = id != null ? Util.makeDescriptionId("enchantment", id) : null;
+        String found = existingDescKey(primary);
+        if (found != null) {
+            return found;
+        }
+        String descId = enchantment.getDescriptionId();
+        if (!descId.equals(primary)) {
+            return existingDescKey(descId);
+        }
+        return null;
+    }
+
+    @Nullable
+    private static String existingDescKey(@Nullable String baseKey) {
+        if (baseKey == null) {
+            return null;
+        }
+        if (I18n.exists(baseKey + ".desc")) {
+            return baseKey + ".desc";
+        }
+        if (I18n.exists(baseKey + ".description")) {
+            return baseKey + ".description";
+        }
+        return null;
     }
 
     public int getLevel() {

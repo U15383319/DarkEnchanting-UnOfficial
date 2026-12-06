@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 - 2026-12-06 (1.20.1 Forge)
+
+- Added optional enchantment description tooltips when hovering sliders in the Dark Enchanter: automatically reads standard `enchantment.<ns>.<path>.desc` / `.description` translation keys (compatible with Enchantment Descriptions, Apotheosis, and resource packs; toggleable via client config `showEnchantmentDescriptions`).
+
 ## 1.1.0 - 2026-11-30 (1.20.1 only)
 
 - Optional Apotheosis integration (with its enchantment module enabled):

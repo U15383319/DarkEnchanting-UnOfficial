@@ -28,6 +28,8 @@
   "gui.dark_enchanting.infuse.at_most": "%s: at most %s",
   "config.dark_enchanting.has_fancy_shrine_particle": "Shrine Particles",
   "config.dark_enchanting.has_fancy_shrine_particle.tooltip": "Whether Dark Conduits emit particles.",
+  "config.dark_enchanting.show_enchantment_descriptions": "Enchantment Descriptions",
+  "config.dark_enchanting.show_enchantment_descriptions.tooltip": "Show enchantment descriptions when hovering sliders if .desc / .description language keys are present (e.g. from Enchantment Descriptions).",
   "config.dark_enchanting.base_experience_cost": "Base Experience Cost",
   "config.dark_enchanting.base_experience_cost.tooltip": "Base experience cost for each enchantment. All enchantments cost at least this much.",
   "config.dark_enchanting.cost_factor": "Cost Multiplier",

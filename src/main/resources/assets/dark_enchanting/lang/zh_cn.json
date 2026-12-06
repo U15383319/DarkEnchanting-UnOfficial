@@ -28,6 +28,8 @@
   "gui.dark_enchanting.infuse.at_most": "%s：至多 %s",
   "config.dark_enchanting.has_fancy_shrine_particle": "祭坛粒子效果",
   "config.dark_enchanting.has_fancy_shrine_particle.tooltip": "决定暗黑支柱是否产生粒子效果。",
+  "config.dark_enchanting.show_enchantment_descriptions": "显示附魔描述",
+  "config.dark_enchanting.show_enchantment_descriptions.tooltip": "悬停附魔滑条时显示对应的附魔描述（自动兼容附魔描述模组 Enchantment Descriptions 及带有 .desc / .description 翻译键的模组与资源包）。",
   "config.dark_enchanting.base_experience_cost": "基础经验消耗",
   "config.dark_enchanting.base_experience_cost.tooltip": "每个附魔的基础经验消耗，所有附魔至少需要这么多经验。",
   "config.dark_enchanting.cost_factor": "附魔花费倍率",
