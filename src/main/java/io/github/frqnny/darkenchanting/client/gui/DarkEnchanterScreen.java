@@ -13,8 +13,10 @@ import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.ChatFormatting;
+import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -29,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -54,6 +57,29 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private static final int TOOLTIP_FRAME = 3;
     // Room reserved for growing numbers (XP amounts) in the summary.
     private static final int COST_PANEL_SLACK = 24;
+
+    // ModernUI 3.10.x adds the fractional mouse cursor offset to every RenderTooltipEvent tooltip
+    // whenever sExactPositioning is enabled, even for fixed-position panels. Cache its toggles
+    // reflectively so we can counter-translate PoseStack.
+    private static final Field MODERN_UI_TOOLTIP_ENABLED;
+    private static final Field MODERN_UI_EXACT_POSITIONING;
+
+    static {
+        Field tooltipField = null;
+        Field exactField = null;
+        try {
+            Class<?> renderer = Class.forName("icyllis.modernui.mc.forge.TooltipRenderer");
+            tooltipField = renderer.getDeclaredField("sTooltip");
+            tooltipField.setAccessible(true);
+            exactField = renderer.getDeclaredField("sExactPositioning");
+            exactField.setAccessible(true);
+        } catch (Throwable ignored) {
+            tooltipField = null;
+            exactField = null;
+        }
+        MODERN_UI_TOOLTIP_ENABLED = tooltipField;
+        MODERN_UI_EXACT_POSITIONING = exactField;
+    }
 
     // Layout (relative to leftPos/topPos), taken from the LibGui version
     private static final int LIST_X = 65;
@@ -283,7 +309,48 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         // Right-align the panel to the window so longer translations grow to the left instead of covering the slot.
         int x = this.leftPos - COST_PANEL_GAP - TOOLTIP_FRAME - textWidth - TOOLTIP_OFFSET;
         x = Math.max(x, TOOLTIP_FRAME + 1 - TOOLTIP_OFFSET);
-        this.renderComponentTooltip(poseStack, summary, x, this.topPos + COST_PANEL_Y);
+        int y = this.topPos + COST_PANEL_Y;
+
+        if (hasModernUiExactTooltip() && this.minecraft != null) {
+            Window window = this.minecraft.getWindow();
+            MouseHandler mouse = this.minecraft.mouseHandler;
+            double exactMouseX = mouse.xpos() * (double) window.getGuiScaledWidth() / (double) window.getScreenWidth();
+            double exactMouseY = mouse.ypos() * (double) window.getGuiScaledHeight() / (double) window.getScreenHeight();
+            float partialX = (float) (exactMouseX - (int) exactMouseX);
+            float partialY = (float) (exactMouseY - (int) exactMouseY);
+            int panelHeight = summary.size() == 1 ? 8 : summary.size() * 10;
+            float baseTy = clampModernUiTooltipY(y - 12.0F, panelHeight, this.height);
+            float actualTy = clampModernUiTooltipY(y - 12.0F + partialY, panelHeight, this.height);
+            float offsetY = actualTy - baseTy;
+
+            poseStack.pushPose();
+            poseStack.translate(-partialX, -offsetY, 0.0D);
+            this.renderComponentTooltip(poseStack, summary, x, y);
+            poseStack.popPose();
+        } else {
+            this.renderComponentTooltip(poseStack, summary, x, y);
+        }
+    }
+
+    private static float clampModernUiTooltipY(float ty, int panelHeight, int screenHeight) {
+        if (ty + panelHeight + 6.0F > screenHeight) {
+            ty = screenHeight - panelHeight - 6.0F;
+        }
+        if (ty < 6.0F) {
+            ty = 6.0F;
+        }
+        return ty;
+    }
+
+    private static boolean hasModernUiExactTooltip() {
+        if (MODERN_UI_TOOLTIP_ENABLED == null || MODERN_UI_EXACT_POSITIONING == null) {
+            return false;
+        }
+        try {
+            return MODERN_UI_TOOLTIP_ENABLED.getBoolean(null) && MODERN_UI_EXACT_POSITIONING.getBoolean(null);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------- scrolling list
