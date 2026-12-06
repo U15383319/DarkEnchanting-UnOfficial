@@ -40,6 +40,8 @@ public class RavenDarkEnchanterBlock extends DarkEnchanterBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return createTickerHelper(type, ModBlocks.RAVEN_DE_BLOCK_ENTITY.get(), (level1, pos, state1, be) -> BlockEntityWithBook.tick(level1, pos, be));
+        return level.isClientSide
+                ? createTickerHelper(type, ModBlocks.RAVEN_DE_BLOCK_ENTITY.get(), (level1, pos, state1, be) -> BlockEntityWithBook.tick(level1, pos, be))
+                : null;
     }
 }

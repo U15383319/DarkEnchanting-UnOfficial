@@ -56,6 +56,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     // The cost summary is drawn as a tooltip panel left of the window, with this gap to the window edge.
     private static final int COST_PANEL_GAP = 4;
     private static final int COST_PANEL_Y = 43;
+    private static final int RAVEN_COST_PANEL_Y = 19;
     // Tooltips are drawn 12 px right of the given x and get a 3 px frame on each side.
     private static final int TOOLTIP_OFFSET = 12;
     private static final int TOOLTIP_FRAME = 3;
@@ -75,14 +76,14 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private static final int SLIDER_SPACING = 2;
     private static final int ROW_HEIGHT = SLIDER_HEIGHT + SLIDER_SPACING;
 
-    // Right-hand side panel for the Raven Dark Enchanter (only shown when Apothic Enchanting is loaded)
-    private static final int RAVEN_PANEL_GAP = 4;
-    private static final int RAVEN_PANEL_Y = 16;
-    private static final int RAVEN_PANEL_MIN_WIDTH = 116;
-    private static final int RAVEN_PANEL_HEIGHT = 124;
-    private static final int RAVEN_PANEL_PADDING = 6;
-    private static final int RAVEN_CONTROL_HEIGHT = 18;
+    // Left-bottom vanilla-styled Raven Stats panel (below the top-left native tooltip; keeps main window 235x240 so JEI on the right is unaffected)
+    private static final int RAVEN_PANEL_Y = 116;
+    private static final int RAVEN_PANEL_PADDING = 5;
+    private static final int RAVEN_CONTROL_MIN_WIDTH = 108;
+    private static final int RAVEN_CONTROL_HEIGHT = 16;
     private static final int RAVEN_CONTROL_SPACING = 2;
+    private static final int RAVEN_HEADER_HEIGHT = 17;
+    private static final int RAVEN_PANEL_HEIGHT = RAVEN_HEADER_HEIGHT + 5 * RAVEN_CONTROL_HEIGHT + 4 * RAVEN_CONTROL_SPACING + RAVEN_PANEL_PADDING;
 
     private final Player player;
     private final Object2IntMap<Holder<Enchantment>> enchantmentsToApply = new Object2IntOpenHashMap<>(15);
@@ -116,7 +117,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private boolean hasRavenPanel;
     private int ravenPanelX;
     private int ravenPanelY;
-    private int ravenPanelWidth = RAVEN_PANEL_MIN_WIDTH;
+    private int ravenPanelWidth = RAVEN_CONTROL_MIN_WIDTH + RAVEN_PANEL_PADDING * 2;
     private int lastRavenStatsHash = Integer.MIN_VALUE;
     private RavenStatSlider ravenEternaSlider;
     private RavenStatSlider ravenQuantaSlider;
@@ -140,10 +141,13 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
     @Override
     protected void init() {
+        this.imageWidth = DarkEnchanterMenu.WIDTH;
         super.init();
         RavenDarkEnchanterBlockEntity raven = this.getRavenBlockEntity();
         this.hasRavenPanel = raven != null;
-        this.ravenPanelWidth = this.hasRavenPanel ? this.computeRavenPanelWidth() : RAVEN_PANEL_MIN_WIDTH;
+        this.ravenPanelWidth = this.hasRavenPanel
+                ? this.computeRavenControlWidth() + RAVEN_PANEL_PADDING * 2
+                : RAVEN_CONTROL_MIN_WIDTH + RAVEN_PANEL_PADDING * 2;
         this.leftPos = this.computeLeftPos();
 
         this.enchantButton = this.addRenderableWidget(Button.builder(Component.literal("E"), b -> this.enchant())
@@ -187,7 +191,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
                 .orElse(null);
     }
 
-    private int computeRavenPanelWidth() {
+    private int computeRavenControlWidth() {
         int maxText = this.font.width(Component.translatable("gui.dark_enchanting.raven.title"));
         maxText = Math.max(maxText, this.font.width(Component.translatable("gui.apothic_enchanting.enchant.eterna").append(": 100")));
         maxText = Math.max(maxText, this.font.width(Component.translatable("gui.apothic_enchanting.enchant.quanta").append(": 100%")));
@@ -196,9 +200,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         maxText = Math.max(maxText, this.font.width(ravenToggleLabel("gui.apothic_enchanting.enchant.stability", ChatFormatting.YELLOW, false)));
         maxText = Math.max(maxText, this.font.width(ravenToggleLabel("gui.dark_enchanting.raven.treasure", ChatFormatting.GOLD, true)));
         maxText = Math.max(maxText, this.font.width(ravenToggleLabel("gui.dark_enchanting.raven.treasure", ChatFormatting.GOLD, false)));
-        int controlWidth = Math.max(RAVEN_PANEL_MIN_WIDTH - RAVEN_PANEL_PADDING * 2, maxText + 14);
-        int desired = controlWidth + RAVEN_PANEL_PADDING * 2;
-        return Math.min(desired, Math.max(RAVEN_PANEL_MIN_WIDTH, this.width - this.imageWidth - RAVEN_PANEL_GAP - 4));
+        return Math.max(RAVEN_CONTROL_MIN_WIDTH, maxText + 14);
     }
 
     private void initRavenPanel(@Nullable RavenDarkEnchanterBlockEntity raven) {
@@ -213,14 +215,14 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
             return;
         }
 
-        this.ravenPanelX = Math.min(this.leftPos + this.imageWidth + RAVEN_PANEL_GAP, Math.max(2, this.width - this.ravenPanelWidth - 2));
+        this.ravenPanelX = Math.max(2, this.leftPos - COST_PANEL_GAP - this.ravenPanelWidth);
         this.ravenPanelY = this.topPos + RAVEN_PANEL_Y;
         this.ravenStable = raven.isStable();
         this.ravenTreasure = raven.isTreasure();
         this.lastRavenStatsHash = raven.statsRevisionHash();
 
         int cx = this.ravenPanelX + RAVEN_PANEL_PADDING;
-        int cy = this.ravenPanelY + 18;
+        int cy = this.ravenPanelY + RAVEN_HEADER_HEIGHT;
         int controlWidth = this.ravenPanelWidth - RAVEN_PANEL_PADDING * 2;
         int step = RAVEN_CONTROL_HEIGHT + RAVEN_CONTROL_SPACING;
         int maxEterna = EnchantingRules.get().maxPlayerEterna(this.player);
@@ -486,6 +488,15 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         Component shrineLine = Component.literal(this.bookcaseStats1 + this.bookcaseStats2 + this.bookcaseStats3 + " " + this.bookshelfDiscount + " %");
         Component experienceLine = Component.translatable("gui.dark_enchanting.you_have", PlayerUtils.getTotalExperience(this.player)).withStyle(ChatFormatting.GOLD);
 
+        // On the Raven Dark Enchanter, table stats are shown and edited directly in the Raven panel below the tooltip.
+        if (this.hasRavenPanel) {
+            return List.of(
+                    enchantHeader, enchantLine, Component.empty(),
+                    repairHeader, repairLine, Component.empty(),
+                    shrineHeader, shrineLine, Component.empty(),
+                    experienceLine);
+        }
+
         List<Component> table = this.context.describeTable();
         if (table.isEmpty()) {
             return List.of(
@@ -514,15 +525,16 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     }
 
     /**
-     * The window is centred as usual when the cost panel fits to its left. On small screens (e.g. "Auto" GUI scale
-     * at 426x240 or 384x240) the window is shifted right just enough for the panel, so neither gets cut off.
+     * The window is centred as usual when the left panels fit to its left. On small screens (e.g. "Auto" GUI scale
+     * at 426x240 or 384x240) the window is shifted right just enough for them, so nothing gets cut off.
      */
     private int computeLeftPos() {
-        int panelSpace = this.costPanelTextWidth(this.getCostSummary()) + COST_PANEL_SLACK + 2 * TOOLTIP_FRAME + COST_PANEL_GAP + 2;
-        int rightSpace = this.hasRavenPanel ? RAVEN_PANEL_GAP + this.ravenPanelWidth + 2 : 0;
+        int costSpace = this.costPanelTextWidth(this.getCostSummary()) + COST_PANEL_SLACK + 2 * TOOLTIP_FRAME + COST_PANEL_GAP + 2;
+        int ravenSpace = this.hasRavenPanel ? this.ravenPanelWidth + COST_PANEL_GAP + 2 : 0;
+        int panelSpace = Math.max(costSpace, ravenSpace);
         int centered = (this.width - this.imageWidth) / 2;
-        int maxLeft = Math.max(0, this.width - this.imageWidth - rightSpace);
-        return Math.max(Math.min(centered, maxLeft), Math.min(panelSpace, maxLeft));
+        int maxLeft = Math.max(0, this.width - this.imageWidth);
+        return Math.max(centered, Math.min(panelSpace, maxLeft));
     }
 
     private void renderCostPanel(GuiGraphics graphics) {
@@ -530,7 +542,8 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         int textWidth = this.costPanelTextWidth(summary);
         int x = this.leftPos - COST_PANEL_GAP - TOOLTIP_FRAME - textWidth - TOOLTIP_OFFSET;
         x = Math.max(x, TOOLTIP_FRAME + 1 - TOOLTIP_OFFSET);
-        graphics.renderComponentTooltip(this.font, summary, x, this.topPos + COST_PANEL_Y);
+        int y = this.topPos + (this.hasRavenPanel ? RAVEN_COST_PANEL_Y : COST_PANEL_Y);
+        graphics.renderComponentTooltip(this.font, summary, x, y);
     }
 
     // ---------------------------------------------------------------- scrolling list

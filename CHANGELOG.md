@@ -2,9 +2,10 @@
 
 ## 1.2.0 - 2026-12-06 (1.21.1 NeoForge)
 
-- Added the creative/debug **Dark Enchanter of the Raven** (`dark_enchanting:raven_dark_enchanter`) with an adaptive side panel to manually customize Eterna, Quanta, Arcana, Quantic Stability, and Treasure without surrounding shelves (shown in the creative tab when Apothic Enchanting is installed; safely behaves like a normal Dark Enchanter without it).
+- Added the creative/debug **Dark Enchanter of the Raven** (`dark_enchanting:raven_dark_enchanter`) with a compact vanilla-styled Raven Stats panel below the left cost tooltip (leaving the right side free for JEI/EMI/REI) to manually customize Eterna, Quanta, Arcana, Quantic Stability, and Treasure without surrounding shelves (shown in the creative tab when Apothic Enchanting is installed; safely behaves like a normal Dark Enchanter without it).
 - Respected players' `apothic_enchanting:max_eterna` attribute cap when calculating enchanting power, displaying table stats, and checking infusions.
 - `TableUpgradeItem` and the Dark Enchanter recipe now also accept the cosmetic `apothic_enchanting:apothic_enchanting_table` via `#dark_enchanting:upgradeable_tables` (excluding Apothic's `raven_enchanting_table`).
+- Fixed: singleplayer multi-threading crash (`Accessing LegacyRandomSource from multiple threads`) caused by ticking the floating book animation with a shared `RandomSource` on both server and client threads.
 - The network protocol version changed to `4` (`SetRavenStatsPacket`): 1.2.0 clients and servers only connect to 1.2.0.
 
 ## 1.1.0 - 2026-11-30 (1.21.1 NeoForge)

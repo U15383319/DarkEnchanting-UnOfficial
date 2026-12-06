@@ -2,7 +2,6 @@ package io.github.frqnny.darkenchanting.blockentity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -10,7 +9,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BlockEntityWithBook extends BlockEntity {
-    private static final RandomSource RANDOM = RandomSource.create();
     public int ticks;
     public float nextPageAngle;
     public float pageAngle;
@@ -35,11 +33,11 @@ public class BlockEntityWithBook extends BlockEntity {
             double e = player.getZ() - ((double) pos.getZ() + 0.5D);
             be.offset = (float) Mth.atan2(e, d);
             be.nextPageTurningSpeed += 0.1F;
-            if (be.nextPageTurningSpeed < 0.5F || RANDOM.nextInt(40) == 0) {
+            if (be.nextPageTurningSpeed < 0.5F || level.random.nextInt(40) == 0) {
                 float f = be.flipRandom;
 
                 do {
-                    be.flipRandom += (float) (RANDOM.nextInt(4) - RANDOM.nextInt(4));
+                    be.flipRandom += (float) (level.random.nextInt(4) - level.random.nextInt(4));
                 } while (f == be.flipRandom);
             }
         } else {

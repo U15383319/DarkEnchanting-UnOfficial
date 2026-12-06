@@ -45,6 +45,7 @@ configurations {
 
 def screenshots = project.hasProperty('screenshots')
 def apotheosisDev = project.hasProperty('apotheosis')
+def jeiDev = project.hasProperty('jei')
 
 neoForge {
     version = project.neo_version
@@ -101,6 +102,14 @@ repositories {
             includeGroup 'dev.shadowsoffire'
         }
     }
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
 }
 
 dependencies {
@@ -114,6 +123,10 @@ dependencies {
         devMods("dev.shadowsoffire:ApothicEnchanting:${apothic_enchanting_version}")
         devMods("dev.shadowsoffire:Placebo:${placebo_version}")
         devMods("dev.shadowsoffire:ApothicAttributes:${apothic_attributes_version}")
+    }
+    if (jeiDev) {
+        devMods("mezz.jei:jei-1.21.1-neoforge:${jei_version}")
+        devMods("net.mezzdev.config:mezz_config-1.21.1-neoforge:${mezz_config_version}")
     }
 }
 
