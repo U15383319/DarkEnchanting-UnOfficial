@@ -30,3 +30,6 @@ run-screenshots/
 
 # local agent instructions
 AGENTS.md
+
+# large release screenshots (uploaded to Modrinth / CurseForge)
+publish/gallery/

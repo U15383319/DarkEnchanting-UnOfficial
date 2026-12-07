@@ -18,20 +18,23 @@ The mod must be installed on both the client and the server. It has no required 
 
 - **Dark Enchanter**: put an item in and pick its enchantments directly with one slider per enchantment, paying with experience. Lowering a slider removes an enchantment and refunds part of its cost (configurable; removing curses costs XP by default). The same table repairs items with experience.
 - **Shrine discount**: rings of crying obsidian, bookshelves and Dark Conduits on obsidian pillars around the table make enchanting and repairing cheaper (up to 50% with the default config).
-- **Table Upgrade**: turns a vanilla enchanting table into a Dark Enchanter in place.
-- Works with data-driven enchantments added by other mods or datapacks.
+- **Table Upgrade**: shift-right-click a vanilla enchanting table (or any table in `#dark_enchanting:upgradeable_tables` on 1.21.1) to turn it into a Dark Enchanter in place.
+- **Modded & data-driven enchantments**: works with enchantments added by other mods or datapacks, preserves existing levels above the normal maximum when changing other enchantments, and displays localized description tooltips when hovering sliders whenever standard `.desc` / `.description` language keys exist (zero-dependency compatibility with [Enchantment Descriptions](https://www.curseforge.com/minecraft/mc-mods/enchantment-descriptions) and description resource packs; toggleable via `showEnchantmentDescriptions` in the client config).
 - Optional [Apothic Enchanting](https://www.curseforge.com/minecraft/mc-mods/apothic-enchanting) integration (1.21.1) / [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) integration (1.20.1): shelves in the shrine's inner ring (bottom two layers) unlock the higher levels added by the mod, Arcana makes rare enchantments cheaper, and Filtering and Treasure Shelves work as at its own table. The screen shows the table's stats, and hovering a capped slider tells what the next level needs. Items used in enchanting infusion recipes can be infused at the Dark Enchanter too. The shrine discount is unchanged and counts its shelves as bookshelves. Settings are in the `[apotheosis]` section of the server config.
+- **Dark Enchanter of the Raven** (1.21.1 with Apothic Enchanting): crafted from or upgraded from Apothic Enchanting's Enchanting Table of the Raven; lets you directly set Eterna, Quanta, Arcana and Rectification with numeric inputs right inside the screen (positioned cleanly below the cost panel without overlapping JEI/EMI). Also respects per-player `max_eterna` caps.
 
 ## Differences from the original
 
 - Pure NeoForge (1.21.1) / Forge (1.16.5–1.20.1) with **no required library dependencies** (no Architectury API, LibGui, or OmegaConfig). The mod id is `dark_enchanting`.
-- The enchanting screen is rebuilt with vanilla widgets. It fits the smallest "Auto" GUI scale (320x240), and stays open after enchanting or repairing, like the vanilla enchanting table.
-- Settings are NeoForge/Forge config files: `config/dark_enchanting-client.toml` (particles) and `<world>/serverconfig/dark_enchanting-server.toml` (costs and rules, synced to players). On 1.21.1 NeoForge, the built-in in-game config screen is registered directly with translated labels and tooltips. Per-enchantment overrides use the format `"enchantmentId,activated,personalFactor,personalReceiveFactor"`.
-- Screen, tag, and config option text is translatable (English, Simplified Chinese, Russian).
+- Adds optional Apothic Enchanting (1.21.1, including the Dark Enchanter of the Raven) / Apotheosis (1.20.1) integration, plus zero-dependency enchantment description tooltips when `.desc` / `.description` language keys are present.
+- The enchanting screen is rebuilt with vanilla widgets. It fits the smallest "Auto" GUI scale (320x240), avoids overlapping JEI/EMI, works smoothly with ModernUI, and stays open after enchanting or repairing, like the vanilla enchanting table.
+- Settings are NeoForge/Forge config files: `config/dark_enchanting-client.toml` (particles and enchantment descriptions) and `<world>/serverconfig/dark_enchanting-server.toml` (costs and rules, synced to players). On 1.21.1 NeoForge, the built-in in-game config screen is registered directly with translated labels and tooltips. Per-enchantment overrides use the format `"enchantmentId,activated,personalFactor,personalReceiveFactor"`.
+- Screen, tag, and config option text (including tooltips) is translatable (English, Simplified Chinese, Russian).
 - Fixes for problems in the original 1.20.1 Fabric version:
   - `shouldRejectEnchantmentAttemptsAboveMaxValue` was inverted and allowed levels above the maximum.
   - The `disabled` enchantment tag never matched.
-  - The server trusted the block position sent by the client, did not check that the player was in reach, and could modify an empty item stack.
+  - The server trusted the block position sent by the client, did not check that the player was in reach, did not validate offered enchantments, and could modify an empty item stack.
+  - Existing enchantments above the normal maximum were silently stripped when editing other enchantments.
   - The enchanting sound always played in the Overworld.
   - The enchanting slot accepted whole stacks.
 
