@@ -138,14 +138,14 @@ public class DarkEnchanterMenu extends AbstractContainerMenu {
         return this.access.evaluate((level, pos) ->
                 (level.getBlockState(pos).is(ModBlocks.DARK_ENCHANTER.get())
                         || level.getBlockState(pos).is(ModBlocks.RAVEN_DARK_ENCHANTER.get()))
-                        && player.canInteractWithBlock(pos, 4.0D), true);
+                        && player.isWithinBlockInteractionRange(pos, 4.0D), true);
     }
 
     @Override
     public void removed(Player player) {
         super.removed(player);
         // The client menu also has a real level access (needed for cost previews), so only return items on the server.
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             this.clearContainer(player, this.inv);
         }
     }

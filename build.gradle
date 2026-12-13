@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'eclipse'
     id 'idea'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
 version = mod_version
@@ -12,7 +12,7 @@ base {
     archivesName = 'dark-enchanting-umbra'
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 // Dev-only source sets, loaded as part of the mod only by their own runs; never in the jar:
 // - gametest (src/gametest): automated GameTests, run by gameTestServer
@@ -125,8 +125,8 @@ dependencies {
         devMods("dev.shadowsoffire:ApothicAttributes:${apothic_attributes_version}")
     }
     if (jeiDev) {
-        devMods("mezz.jei:jei-1.21.1-neoforge:${jei_version}")
-        devMods("net.mezzdev.config:mezz_config-1.21.1-neoforge:${mezz_config_version}")
+        devMods("mezz.jei:jei-26.1.2-neoforge:${jei_version}")
+        devMods("net.mezzdev.config:mezz_config-26.1.2-neoforge:${mezz_config_version}")
     }
 }
 
@@ -184,7 +184,7 @@ tasks.named('processResources', ProcessResources).configure {
     ]
     inputs.properties replaceProperties
 
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+    filesMatching(['META-INF/neoforge.mods.toml']) {
         expand replaceProperties
     }
 }

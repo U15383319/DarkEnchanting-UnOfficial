@@ -45,7 +45,7 @@ public class EnchantingUtils {
             return result;
         }
 
-        for (Holder.Reference<Enchantment> enchantment : registryAccess.registryOrThrow(Registries.ENCHANTMENT).holders().toList()) {
+        for (Holder.Reference<Enchantment> enchantment : registryAccess.lookupOrThrow(Registries.ENCHANTMENT).listElements().toList()) {
             Optional<ConfigEnchantment> configEnchantment = ConfigEnchantment.getConfigEnchantmentFor(enchantment);
             if (configEnchantment.isPresent() && !configEnchantment.get().activated) {
                 continue;

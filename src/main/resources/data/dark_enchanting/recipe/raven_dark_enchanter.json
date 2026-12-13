@@ -6,24 +6,17 @@
     }
   ],
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
     "EGE",
     "GDG",
     "CCC"
   ],
   "key": {
-    "E": {
-      "item": "minecraft:emerald"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "D": {
-      "item": "apothic_enchanting:raven_enchanting_table"
-    },
-    "C": {
-      "item": "minecraft:crying_obsidian"
-    }
+    "E": "minecraft:emerald",
+    "G": "minecraft:gold_ingot",
+    "D": "apothic_enchanting:raven_enchanting_table",
+    "C": "minecraft:crying_obsidian"
   },
   "result": {
     "id": "dark_enchanting:raven_dark_enchanter",

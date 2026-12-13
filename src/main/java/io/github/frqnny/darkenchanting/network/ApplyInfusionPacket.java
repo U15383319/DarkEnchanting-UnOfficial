@@ -64,7 +64,7 @@ public record ApplyInfusionPacket() implements CustomPacketPayload {
                 menu.setEnchantStack(result);
                 player.awardStat(Stats.ENCHANT_ITEM);
                 CriteriaTriggers.ENCHANTED_ITEM.trigger(player, result, 1);
-                level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.random.nextFloat() * 0.2F + 0.9F);
+                level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.2F + 0.9F);
             }
         });
     }

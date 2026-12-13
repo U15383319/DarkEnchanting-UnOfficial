@@ -75,10 +75,10 @@ public record ApplyEnchantmentsPacket(Map<ResourceKey<Enchantment>, Integer> enc
     public static void handle(ApplyEnchantmentsPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer serverPlayer) {
-                Registry<Enchantment> registry = serverPlayer.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+                Registry<Enchantment> registry = serverPlayer.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                 Object2IntMap<Holder<Enchantment>> resolved = new Object2IntOpenHashMap<>(packet.enchantments.size());
                 for (var entry : packet.enchantments.entrySet()) {
-                    registry.getHolder(entry.getKey()).ifPresent(holder -> resolved.put(holder, entry.getValue().intValue()));
+                    registry.get(entry.getKey()).ifPresent(holder -> resolved.put(holder, entry.getValue().intValue()));
                 }
                 apply(serverPlayer, resolved);
             }
@@ -111,7 +111,7 @@ public record ApplyEnchantmentsPacket(Map<ResourceKey<Enchantment>, Integer> enc
                 player.awardStat(Stats.ENCHANT_ITEM);
                 CriteriaTriggers.ENCHANTED_ITEM.trigger(player, stack, 1);
                 menu.onEnchantStackModified();
-                level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.random.nextFloat() * 0.2F + 0.9F);
+                level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.2F + 0.9F);
             }
         });
     }

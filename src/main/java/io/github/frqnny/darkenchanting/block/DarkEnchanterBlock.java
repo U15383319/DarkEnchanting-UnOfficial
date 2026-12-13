@@ -8,7 +8,7 @@ import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -57,7 +57,7 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         PlayerUtils.syncExperience(player);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 
@@ -122,7 +122,7 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide
+        return level.isClientSide()
                 ? createTickerHelper(type, ModBlocks.DE_BLOCK_ENTITY.get(), (level1, pos, state1, be) -> BlockEntityWithBook.tick(level1, pos, be))
                 : null;
     }
@@ -136,10 +136,10 @@ public class DarkEnchanterBlock extends BaseEntityBlock {
         DEFAULT(DarkEnchanting.id("entity/book1"), "default"),
         HELL(DarkEnchanting.id("entity/book2"), "hell");
 
-        final ResourceLocation id;
+        final Identifier id;
         final String string;
 
-        BookType(ResourceLocation id, String string) {
+        BookType(Identifier id, String string) {
             this.id = id;
             this.string = string;
         }

@@ -19,22 +19,27 @@ import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -48,7 +53,7 @@ import java.util.Optional;
  * Infuse (I) buttons and a cost summary drawn as a tooltip to the left of the window.
  */
 public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMenu> {
-    private static final ResourceLocation TABLE_BACKGROUND = DarkEnchanting.id("textures/gui/background_table.png");
+    private static final Identifier TABLE_BACKGROUND = DarkEnchanting.id("textures/gui/background_table.png");
     private static final int TABLE_BG_WIDTH = 143;
     private static final int TABLE_BG_HEIGHT = 138;
     private static final int TABLE_BG_TOP_ROWS = 114;
@@ -130,10 +135,8 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     private RavenStatSlider draggingRavenSlider;
 
     public DarkEnchanterScreen(DarkEnchanterMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
+        super(menu, playerInventory, title, DarkEnchanterMenu.WIDTH, DarkEnchanterMenu.HEIGHT);
         this.player = playerInventory.player;
-        this.imageWidth = DarkEnchanterMenu.WIDTH;
-        this.imageHeight = DarkEnchanterMenu.HEIGHT;
         this.titleLabelX = 8;
         this.titleLabelY = 6;
         this.inventoryLabelX = DarkEnchanterMenu.INVENTORY_X - 1;
@@ -142,7 +145,6 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
 
     @Override
     protected void init() {
-        this.imageWidth = DarkEnchanterMenu.WIDTH;
         super.init();
         RavenDarkEnchanterBlockEntity raven = this.getRavenBlockEntity();
         this.hasRavenPanel = raven != null;
@@ -280,7 +282,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         int arcana = this.ravenArcanaSlider.getIntValue();
         raven.setClientStats(eterna, quanta, arcana, this.ravenStable, this.ravenTreasure);
         this.lastRavenStatsHash = raven.statsRevisionHash();
-        PacketDistributor.sendToServer(new SetRavenStatsPacket(eterna, quanta, arcana, this.ravenStable, this.ravenTreasure));
+        ClientPacketDistributor.sendToServer(new SetRavenStatsPacket(eterna, quanta, arcana, this.ravenStable, this.ravenTreasure));
         this.refreshForContextChange();
     }
 
@@ -457,15 +459,15 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     }
 
     private void enchant() {
-        PacketDistributor.sendToServer(ApplyEnchantmentsPacket.fromHolders(this.enchantmentsToApply));
+        ClientPacketDistributor.sendToServer(ApplyEnchantmentsPacket.fromHolders(this.enchantmentsToApply));
     }
 
     private void repair() {
-        PacketDistributor.sendToServer(new ApplyRepairPacket());
+        ClientPacketDistributor.sendToServer(new ApplyRepairPacket());
     }
 
     private void infuse() {
-        PacketDistributor.sendToServer(new ApplyInfusionPacket());
+        ClientPacketDistributor.sendToServer(new ApplyInfusionPacket());
     }
 
     /** The tooltip lists the result and the recipe's requirements, then the price once the table meets them. */
@@ -553,13 +555,15 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         return Math.max(centered, Math.min(panelSpace, maxLeft));
     }
 
-    private void renderCostPanel(GuiGraphics graphics) {
+    private void extractCostPanel(GuiGraphicsExtractor graphics) {
         List<Component> summary = this.getCostSummary();
         int textWidth = this.costPanelTextWidth(summary);
         int x = this.leftPos - COST_PANEL_GAP - TOOLTIP_FRAME - textWidth - TOOLTIP_OFFSET;
         x = Math.max(x, TOOLTIP_FRAME + 1 - TOOLTIP_OFFSET);
         int y = this.topPos + (this.hasRavenPanel ? RAVEN_COST_PANEL_Y : COST_PANEL_Y);
-        graphics.renderComponentTooltip(this.font, summary, x, y);
+        List<ClientTooltipComponent> components = ClientHooks.gatherTooltipComponents(
+                ItemStack.EMPTY, summary, x, graphics.guiWidth(), graphics.guiHeight(), this.font);
+        graphics.tooltip(this.font, components, x, y, DefaultTooltipPositioner.INSTANCE, null);
     }
 
     // ---------------------------------------------------------------- scrolling list
@@ -611,10 +615,13 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (button == 0 && this.hasRavenPanel) {
             for (RavenStatSlider slider : new RavenStatSlider[]{this.ravenEternaSlider, this.ravenQuantaSlider, this.ravenArcanaSlider}) {
-                if (slider != null && slider.mouseClicked(mouseX, mouseY, button)) {
+                if (slider != null && slider.mouseClicked(event, doubleClick)) {
                     this.draggingRavenSlider = slider;
                     return true;
                 }
@@ -630,42 +637,42 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         if (this.isInList(mouseX, mouseY)) {
             this.layoutSliders();
             for (EnchantmentSlider slider : this.enchantmentSliders) {
-                if (slider.mouseClicked(mouseX, mouseY, button)) {
+                if (slider.mouseClicked(event, doubleClick)) {
                     this.draggingSlider = slider;
                     return true;
                 }
             }
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (this.draggingRavenSlider != null) {
-            this.draggingRavenSlider.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            this.draggingRavenSlider.mouseDragged(event, dragX, dragY);
             return true;
         }
 
         if (this.draggingScrollbar) {
-            this.scrollToMouse(mouseY);
+            this.scrollToMouse(event.y());
             return true;
         }
 
         if (this.draggingSlider != null) {
-            this.draggingSlider.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            this.draggingSlider.mouseDragged(event, dragX, dragY);
             return true;
         }
 
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (this.draggingRavenSlider != null) {
             RavenStatSlider slider = this.draggingRavenSlider;
             this.draggingRavenSlider = null;
-            slider.mouseReleased(mouseX, mouseY, button);
+            slider.mouseReleased(event);
             return true;
         }
 
@@ -677,11 +684,11 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         if (this.draggingSlider != null) {
             EnchantmentSlider slider = this.draggingSlider;
             this.draggingSlider = null;
-            slider.mouseReleased(mouseX, mouseY, button);
+            slider.mouseReleased(event);
             return true;
         }
 
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -697,14 +704,13 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     // ---------------------------------------------------------------- rendering
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        this.renderSliders(graphics, mouseX, mouseY, partialTick);
-        this.renderCostPanel(graphics);
-        this.renderTooltip(graphics, mouseX, mouseY);
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        this.extractSliders(graphics, mouseX, mouseY, partialTick);
+        this.extractCostPanel(graphics);
     }
 
-    private void renderSliders(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    private void extractSliders(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         this.clampScroll();
         this.layoutSliders();
 
@@ -717,7 +723,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         graphics.enableScissor(x, y, x + LIST_WIDTH, y + LIST_HEIGHT);
         for (EnchantmentSlider slider : this.enchantmentSliders) {
             if (slider.getY() + SLIDER_HEIGHT >= y && slider.getY() <= y + LIST_HEIGHT) {
-                slider.render(graphics, sliderMouseX, sliderMouseY, partialTick);
+                slider.extractRenderState(graphics, sliderMouseX, sliderMouseY, partialTick);
             }
         }
         graphics.disableScissor();
@@ -734,7 +740,8 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
         drawPanel(graphics, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
         for (Slot slot : this.menu.slots) {
             drawSlot(graphics, this.leftPos + slot.x - 1, this.topPos + slot.y - 1);
@@ -742,17 +749,17 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         int bgX = this.leftPos + 64;
         int bgY = this.topPos + 16;
         int bottomRows = TABLE_BG_HEIGHT - TABLE_BG_TOP_ROWS - TABLE_BG_SKIPPED_ROWS;
-        graphics.blit(TABLE_BACKGROUND, bgX, bgY, 0, 0, TABLE_BG_WIDTH, TABLE_BG_TOP_ROWS, 208, 160);
-        graphics.blit(TABLE_BACKGROUND, bgX, bgY + TABLE_BG_TOP_ROWS, 0, TABLE_BG_TOP_ROWS + TABLE_BG_SKIPPED_ROWS,
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TABLE_BACKGROUND, bgX, bgY, 0.0F, 0.0F, TABLE_BG_WIDTH, TABLE_BG_TOP_ROWS, 208, 160);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TABLE_BACKGROUND, bgX, bgY + TABLE_BG_TOP_ROWS, 0.0F, (float) (TABLE_BG_TOP_ROWS + TABLE_BG_SKIPPED_ROWS),
                 TABLE_BG_WIDTH, bottomRows, 208, 160);
         if (this.hasRavenPanel) {
             drawPanel(graphics, this.ravenPanelX, this.ravenPanelY, this.ravenPanelWidth, RAVEN_PANEL_HEIGHT);
-            graphics.drawString(this.font, Component.translatable("gui.dark_enchanting.raven.title"),
-                    this.ravenPanelX + RAVEN_PANEL_PADDING, this.ravenPanelY + RAVEN_PANEL_PADDING, 0x404040, false);
+            graphics.text(this.font, Component.translatable("gui.dark_enchanting.raven.title"),
+                    this.ravenPanelX + RAVEN_PANEL_PADDING, this.ravenPanelY + RAVEN_PANEL_PADDING, 0xFF404040, false);
         }
     }
 
-    private static void drawPanel(GuiGraphics g, int x, int y, int w, int h) {
+    private static void drawPanel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         int black = 0xFF000000;
         int white = 0xFFFFFFFF;
         int shadow = 0xFF555555;
@@ -774,7 +781,7 @@ public class DarkEnchanterScreen extends AbstractContainerScreen<DarkEnchanterMe
         g.fill(x + 2, y + 2, x + 3, y + 3, white);
     }
 
-    private static void drawSlot(GuiGraphics g, int x, int y) {
+    private static void drawSlot(GuiGraphicsExtractor g, int x, int y) {
         g.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
         g.fill(x, y, x + 17, y + 1, 0xFF373737);
         g.fill(x, y, x + 1, y + 17, 0xFF373737);

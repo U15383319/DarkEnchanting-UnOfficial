@@ -11,6 +11,8 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -58,7 +60,7 @@ public class RavenDarkEnchanterBlockEntity extends DarkEnchanterBlockEntity {
     public void setStats(int eterna, int quanta, int arcana, boolean stable, boolean treasure) {
         this.setClientStats(eterna, quanta, arcana, stable, treasure);
         this.setChanged();
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             BlockState state = this.getBlockState();
             this.level.sendBlockUpdated(this.worldPosition, state, state, Block.UPDATE_ALL);
         }
@@ -89,23 +91,23 @@ public class RavenDarkEnchanterBlockEntity extends DarkEnchanterBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt(TAG_ETERNA, this.eterna);
-        tag.putInt(TAG_QUANTA, this.quanta);
-        tag.putInt(TAG_ARCANA, this.arcana);
-        tag.putBoolean(TAG_STABLE, this.stable);
-        tag.putBoolean(TAG_TREASURE, this.treasure);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt(TAG_ETERNA, this.eterna);
+        output.putInt(TAG_QUANTA, this.quanta);
+        output.putInt(TAG_ARCANA, this.arcana);
+        output.putBoolean(TAG_STABLE, this.stable);
+        output.putBoolean(TAG_TREASURE, this.treasure);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.eterna = Mth.clamp(tag.getInt(TAG_ETERNA), 0, 100);
-        this.quanta = Mth.clamp(tag.getInt(TAG_QUANTA), 0, 100);
-        this.arcana = Mth.clamp(tag.getInt(TAG_ARCANA), 0, 100);
-        this.stable = tag.getBoolean(TAG_STABLE);
-        this.treasure = tag.getBoolean(TAG_TREASURE);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.eterna = Mth.clamp(input.getIntOr(TAG_ETERNA, 0), 0, 100);
+        this.quanta = Mth.clamp(input.getIntOr(TAG_QUANTA, 0), 0, 100);
+        this.arcana = Mth.clamp(input.getIntOr(TAG_ARCANA, 0), 0, 100);
+        this.stable = input.getBooleanOr(TAG_STABLE, false);
+        this.treasure = input.getBooleanOr(TAG_TREASURE, false);
     }
 
     @Override

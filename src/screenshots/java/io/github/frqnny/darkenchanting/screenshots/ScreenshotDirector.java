@@ -9,30 +9,34 @@ import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.WidgetTooltipHolder;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -48,6 +52,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Dev-only: takes the gallery screenshots (`./gradlew runClient -Pscreenshots` or with `-Papotheosis`).
@@ -110,7 +115,7 @@ public final class ScreenshotDirector {
             }
             case OPEN_SCREEN -> {
                 if (mc.screen instanceof DarkEnchanterScreen) {
-                    GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
+                    GLFW.glfwSetCursorPos(mc.getWindow().handle(), 4, 4);
                     waitTicks = 10;
                     step = isApotheosis() ? Step.HINT_SCROLL : Step.PREPARE_SCREEN;
                 }
@@ -141,7 +146,7 @@ public final class ScreenshotDirector {
             }
             case HINT -> {
                 grab(mc, "5-apotheosis-enchanting.png");
-                server.execute(() -> putInSlot(server, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(APOTH, "hellshelf")))));
+                server.execute(() -> putInSlot(server, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(APOTH, "hellshelf")))));
                 waitTicks = 10;
                 step = Step.INFUSE_HOVER;
             }
@@ -173,8 +178,8 @@ public final class ScreenshotDirector {
             }
             case RAVEN_OPEN_SCREEN -> {
                 if (mc.screen instanceof DarkEnchanterScreen screen) {
-                    GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
-                    hoverEnchantmentSlider(mc, screen, ResourceLocation.fromNamespaceAndPath(APOTH, "knowledge_of_the_ages"));
+                    GLFW.glfwSetCursorPos(mc.getWindow().handle(), 4, 4);
+                    hoverEnchantmentSlider(mc, screen, Identifier.fromNamespaceAndPath(APOTH, "knowledge_of_the_ages"));
                     waitTicks = 20;
                     step = Step.RAVEN_SCREEN;
                 }
@@ -201,16 +206,13 @@ public final class ScreenshotDirector {
     }
 
     private static void createWorld(Minecraft mc) {
-        GameRules rules = new GameRules();
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
-        LevelSettings settings = new LevelSettings("Dark Enchanting Umbra Showcase", GameType.CREATIVE, false,
-                Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
+        LevelSettings settings = new LevelSettings("Dark Enchanting Umbra Showcase", GameType.CREATIVE,
+                new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false),
+                true, WorldDataConfiguration.DEFAULT);
         WorldOptions options = new WorldOptions(20261109L, false, false);
         LOGGER.info("[screenshots] creating showcase world");
         mc.createWorldOpenFlows().createFreshLevel("showcase", settings, options,
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
                 mc.screen);
     }
 
@@ -219,7 +221,7 @@ public final class ScreenshotDirector {
     }
 
     private static Block apothBlock(String path) {
-        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(APOTH, path));
+        Block block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(APOTH, path));
         return block != Blocks.AIR ? block : Blocks.BOOKSHELF;
     }
 
@@ -238,7 +240,10 @@ public final class ScreenshotDirector {
 
     private static void buildScene(IntegratedServer server) {
         ServerLevel level = server.overworld();
-        BlockPos spawn = level.getSharedSpawnPos();
+        level.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
+        level.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
+        level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
+        BlockPos spawn = level.getRespawnData().pos();
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, spawn.getX(), spawn.getZ());
         BlockPos e = new BlockPos(spawn.getX(), y, spawn.getZ());
         enchanterPos = e;
@@ -268,7 +273,8 @@ public final class ScreenshotDirector {
         }
         set(level, e, ModBlocks.DARK_ENCHANTER.get());
 
-        level.setDayTime(13200);
+        level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).get(WorldClocks.OVERWORLD)
+                .ifPresent(clock -> server.clockManager().setTotalTicks(clock, 13200L));
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);
         player.setExperienceLevels(apotheosis ? 100 : 50);
         player.getAbilities().flying = true;
@@ -291,7 +297,7 @@ public final class ScreenshotDirector {
         double dz = targetPos.z - eyePos.z;
         float yaw = (float) (Mth.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
         float pitch = (float) (-(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * (180.0D / Math.PI)));
-        player.teleportTo(server.overworld(), eyePos.x, eyePos.y - player.getEyeHeight(), eyePos.z, yaw, pitch);
+        player.teleportTo(server.overworld(), eyePos.x, eyePos.y - player.getEyeHeight(), eyePos.z, Set.of(), yaw, pitch, true);
     }
 
     private static void openEnchanter(IntegratedServer server) {
@@ -302,10 +308,10 @@ public final class ScreenshotDirector {
             return;
         }
 
-        var enchantments = server.overworld().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var enchantments = server.overworld().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        sword.enchant(enchantments.getHolderOrThrow(Enchantments.SHARPNESS), 4);
-        sword.enchant(enchantments.getHolderOrThrow(Enchantments.UNBREAKING), 3);
+        sword.enchant(enchantments.getOrThrow(Enchantments.SHARPNESS), 4);
+        sword.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 3);
 
         player.openMenu(provider, enchanterPos);
         if (player.containerMenu instanceof DarkEnchanterMenu menu) {
@@ -327,27 +333,28 @@ public final class ScreenshotDirector {
                 if (visible && slider.enchantment.is(target)) {
                     double x = slider.getX() + slider.getWidth() - 3;
                     double y = slider.getY() + slider.getHeight() / 2.0D;
-                    screen.mouseClicked(x, y, 0);
-                    screen.mouseReleased(x, y, 0);
-                    LOGGER.info("[screenshots] raised {} to {}", target.location(), slider.getLevel());
+                    MouseButtonEvent click = new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0));
+                    screen.mouseClicked(click, false);
+                    screen.mouseReleased(click);
+                    LOGGER.info("[screenshots] raised {} to {}", target.identifier(), slider.getLevel());
                     return;
                 }
             }
-            LOGGER.warn("[screenshots] target slider {} not visible", target.location());
+            LOGGER.warn("[screenshots] target slider {} not visible", target.identifier());
         } catch (ReflectiveOperationException e) {
             LOGGER.error("[screenshots] could not raise slider", e);
         }
     }
 
     @SuppressWarnings("unchecked")
-    private static void hoverEnchantmentSlider(Minecraft mc, DarkEnchanterScreen screen, ResourceLocation targetId) {
+    private static void hoverEnchantmentSlider(Minecraft mc, DarkEnchanterScreen screen, Identifier targetId) {
         try {
             Field slidersField = DarkEnchanterScreen.class.getDeclaredField("enchantmentSliders");
             slidersField.setAccessible(true);
             List<EnchantmentSlider> sliders = (List<EnchantmentSlider>) slidersField.get(screen);
             int listTop = intField(screen, "topPos") + 17;
             for (EnchantmentSlider slider : sliders) {
-                boolean matches = slider.enchantment.unwrapKey().map(k -> k.location().equals(targetId)).orElse(false);
+                boolean matches = slider.enchantment.unwrapKey().map(k -> k.identifier().equals(targetId)).orElse(false);
                 if (matches && slider.getY() >= listTop) {
                     hover(mc, slider.getX() + 40, slider.getY() + slider.getHeight() / 2.0D);
                     LOGGER.info("[screenshots] hovering description slider {}", targetId);
@@ -365,12 +372,15 @@ public final class ScreenshotDirector {
         try {
             Field slidersField = DarkEnchanterScreen.class.getDeclaredField("enchantmentSliders");
             slidersField.setAccessible(true);
+            Field tooltipField = AbstractWidget.class.getDeclaredField("tooltip");
+            tooltipField.setAccessible(true);
             List<EnchantmentSlider> sliders = (List<EnchantmentSlider>) slidersField.get(screen);
             int listTop = intField(screen, "topPos") + 17;
             for (EnchantmentSlider slider : sliders) {
-                if (slider.getTooltip() != null && slider.getY() >= listTop) {
+                WidgetTooltipHolder holder = (WidgetTooltipHolder) tooltipField.get(slider);
+                if (holder != null && holder.get() != null && slider.getY() >= listTop) {
                     hover(mc, slider.getX() + 20, slider.getY() + slider.getHeight() / 2.0D);
-                    LOGGER.info("[screenshots] hovering {}", slider.enchantment.unwrapKey().map(ResourceKey::location).orElse(null));
+                    LOGGER.info("[screenshots] hovering {}", slider.enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null));
                     return;
                 }
             }
@@ -383,7 +393,7 @@ public final class ScreenshotDirector {
     private static void hover(Minecraft mc, double guiX, double guiY) {
         double x = guiX * mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
         double y = guiY * mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight();
-        GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), x, y);
+        GLFW.glfwSetCursorPos(mc.getWindow().handle(), x, y);
         try {
             Field xpos = MouseHandler.class.getDeclaredField("xpos");
             Field ypos = MouseHandler.class.getDeclaredField("ypos");
@@ -414,6 +424,6 @@ public final class ScreenshotDirector {
     }
 
     private static void grab(Minecraft mc, String name) {
-        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> LOGGER.info("[screenshots] {}", message.getString()));
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), 1, message -> LOGGER.info("[screenshots] {}", message.getString()));
     }
 }

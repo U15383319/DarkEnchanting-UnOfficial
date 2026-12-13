@@ -8,6 +8,7 @@ import io.github.frqnny.darkenchanting.rules.Infusion;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,7 +65,8 @@ final class ApotheosisInfusion implements Infusion {
     @Override
     public List<Component> describe() {
         List<Component> lines = new ArrayList<>();
-        ItemStack output = this.recipe.getOutput();
+        ItemStackTemplate outputTemplate = this.recipe.getOutput();
+        ItemStack output = outputTemplate != null ? outputTemplate.create() : ItemStack.EMPTY;
         lines.add(output.isEmpty()
                 ? Component.translatable("gui.dark_enchanting.infuse").withStyle(ChatFormatting.LIGHT_PURPLE)
                 : Component.translatable("gui.dark_enchanting.infuse.into", output.getHoverName().copy().withStyle(output.getRarity().getStyleModifier()))

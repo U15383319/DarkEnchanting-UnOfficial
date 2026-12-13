@@ -33,7 +33,7 @@ final class TestSupport {
     }
 
     static Holder<Enchantment> holder(ServerLevel level, ResourceKey<Enchantment> key) {
-        return level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key);
+        return level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
     }
 
     @SuppressWarnings("unchecked")
@@ -60,7 +60,7 @@ final class TestSupport {
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player, CommonListenerCookie.createInitial(profile, false));
         // The server only accepts requests from players within reach of the block (menu#stillValid).
-        player.moveTo(tablePos.getX() + 0.5D, tablePos.getY() + 1.0D, tablePos.getZ() + 0.5D);
+        player.snapTo(tablePos.getX() + 0.5D, tablePos.getY() + 1.0D, tablePos.getZ() + 0.5D);
         player.experienceProgress = 0.0F;
         player.setExperienceLevels(xpLevels);
         return player;

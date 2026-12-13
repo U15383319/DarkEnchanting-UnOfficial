@@ -75,7 +75,7 @@ final class ApotheosisRules implements EnchantingRules {
         float maxEterna = hasMaxEterna
                 ? (float) player.getAttributeValue(Ench.Attributes.MAX_ETERNA)
                 : MAX_ETERNA;
-        float effectiveEterna = hasMaxEterna ? stats.eterna(player) : stats.eterna();
+        float effectiveEterna = hasMaxEterna ? stats.eterna(player) : stats.tableEterna();
         return new Context(stats, effectiveEterna, maxEterna, pos != null ? level : null);
     }
 
@@ -165,7 +165,7 @@ final class ApotheosisRules implements EnchantingRules {
 
         @Override
         public int maxLevel(Holder<Enchantment> enchantment) {
-            return ApothicEnchanting.getEnchInfo(enchantment).getMaxLevel();
+            return ApothicEnchanting.getEnchInfo(enchantment).getMaxLevel(enchantment);
         }
 
         @Override
@@ -180,14 +180,14 @@ final class ApotheosisRules implements EnchantingRules {
 
         private int computeUnlockedLevel(Holder<Enchantment> enchantment) {
             EnchantmentInfo info = ApothicEnchanting.getEnchInfo(enchantment);
-            int max = info.getMaxLevel();
+            int max = info.getMaxLevel(enchantment);
             if (this.gating == LevelGating.NONE) {
                 return max;
             }
 
             int reachable = 0;
             for (int level = max; level >= enchantment.value().getMinLevel(); level--) {
-                if (info.getMinPower(level) <= this.power) {
+                if (info.getMinPower(level, enchantment) <= this.power) {
                     reachable = level;
                     break;
                 }
@@ -252,11 +252,11 @@ final class ApotheosisRules implements EnchantingRules {
 
             EnchantmentInfo info = ApothicEnchanting.getEnchInfo(enchantment);
             int next = Math.max(this.unlockedLevel(enchantment), ownedLevel) + 1;
-            if (this.gating == LevelGating.NONE || next > info.getMaxLevel()) {
+            if (this.gating == LevelGating.NONE || next > info.getMaxLevel(enchantment)) {
                 return null;
             }
             // Eterna needed for the next level's minimum power (power = Eterna * (1 + Quanta bonus)).
-            float needed = info.getMinPower(next) / (1F + this.quantaBonus);
+            float needed = info.getMinPower(next, enchantment) / (1F + this.quantaBonus);
             MutableComponent hint = Component.translatable("gui.dark_enchanting.apotheosis.needs_eterna",
                     Component.translatableWithFallback("enchantment.level." + next, String.valueOf(next)),
                     format(needed), statName("eterna", ChatFormatting.GREEN));

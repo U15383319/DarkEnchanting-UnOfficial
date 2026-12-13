@@ -5,8 +5,8 @@ import io.github.frqnny.darkenchanting.config.DarkEnchantingConfig;
 import io.github.frqnny.darkenchanting.rules.EnchantingContext;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.Optional;
@@ -99,7 +99,7 @@ public class CostUtils {
             cost += stack.getDamageValue();
 
             // tools don't scale up well, compared to armor
-            if (stack.getItem() instanceof TieredItem) {
+            if (stack.has(DataComponents.TOOL)) {
                 cost *= 0.7F;
             }
 

@@ -21,21 +21,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
@@ -45,8 +48,6 @@ import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -55,12 +56,9 @@ import java.util.List;
  * Apothic Enchanting integration (dev-only: `./gradlew runGameTestServer -Papotheosis`). Without Apothic Enchanting
  * loaded these tests pass without doing anything. Uses an 11x8x11 template with the table in the middle.
  */
-@GameTestHolder(DarkEnchanting.MODID)
-@PrefixGameTestTemplate(false)
 public class ApotheosisCompatTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String APOTH = "apothic_enchanting";
-    private static final String TEMPLATE = "shrine";
     private static final BlockPos TABLE = new BlockPos(5, 2, 5);
 
     private static boolean skipWithoutApotheosis(GameTestHelper helper) {
@@ -73,7 +71,7 @@ public class ApotheosisCompatTests {
     }
 
     private static Block apothBlock(String path) {
-        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(APOTH, path));
+        Block block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(APOTH, path));
         if (block == Blocks.AIR) {
             throw new IllegalStateException("Missing block " + APOTH + ":" + path);
         }
@@ -96,7 +94,6 @@ public class ApotheosisCompatTests {
         return TestSupport.context(helper.getLevel(), pos, stack);
     }
 
-    @GameTest(template = TEMPLATE)
     public static void apotheosisRulesAreActive(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -105,7 +102,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void eternaUnlocksLevelsBeyondVanilla(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -154,7 +150,6 @@ public class ApotheosisCompatTests {
         return component != null && component.getContents() instanceof TranslatableContents contents ? contents.getKey() : String.valueOf(component);
     }
 
-    @GameTest(template = TEMPLATE)
     public static void screenHintsExplainLimits(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -183,7 +178,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void infusionTurnsHellshelfIntoInfusedHellshelf(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -218,7 +212,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void treasureEnchantmentsNeedTreasureShelf(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -245,7 +238,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void filteringShelfHidesItsEnchantments(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -256,11 +248,8 @@ public class ApotheosisCompatTests {
         Holder<Enchantment> smite = TestSupport.holder(level, Enchantments.SMITE);
         BlockPos shelfPos = TABLE.offset(EnchantingTableBlock.BOOKSHELF_OFFSETS.get(0));
         helper.setBlock(shelfPos, apothBlock("filtering_shelf"));
-        if (!(helper.getBlockEntity(shelfPos) instanceof ChiseledBookShelfBlockEntity shelf)) {
-            helper.fail("Filtering Shelf has no bookshelf block entity");
-            return;
-        }
-        shelf.setItem(0, EnchantedBookItem.createForEnchantment(new EnchantmentInstance(sharpness, 1)));
+        ChiseledBookShelfBlockEntity shelf = helper.getBlockEntity(shelfPos, ChiseledBookShelfBlockEntity.class);
+        shelf.setItem(0, EnchantmentHelper.createBook(new EnchantmentInstance(sharpness, 1)));
 
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         Object2IntMap<Holder<Enchantment>> none = new Object2IntOpenHashMap<>();
@@ -270,7 +259,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void apotheosisShelvesCountForShrineDiscount(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -292,7 +280,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void arcanaDiscountCannotBeTurnedIntoXp(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -328,7 +315,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void apothicTablesUpgradeToMatchingDarkEnchanters(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -357,15 +343,16 @@ public class ApotheosisCompatTests {
         helper.assertTrue(upgrade2.isEmpty(), "TableUpgradeItem should be consumed when upgrading raven_enchanting_table");
 
         // 3. The conditional crafting recipe dark_enchanting:raven_dark_enchanter is loaded when Apothic Enchanting is present.
-        var recipe = level.getServer().getRecipeManager().byKey(DarkEnchanting.id("raven_dark_enchanter"));
+        var recipeKey = ResourceKey.create(Registries.RECIPE, DarkEnchanting.id("raven_dark_enchanter"));
+        var recipe = level.getServer().getRecipeManager().byKey(recipeKey);
         helper.assertTrue(recipe.isPresent(), "Recipe dark_enchanting:raven_dark_enchanter should be loaded when Apothic Enchanting is installed");
-        helper.assertTrue(recipe.get().value().getResultItem(level.registryAccess()).is(ModItems.RAVEN_DARK_ENCHANTER.get()),
+        helper.assertTrue(recipe.get().value() instanceof ShapedRecipe shaped
+                        && shaped.assemble(CraftingInput.EMPTY).is(ModItems.RAVEN_DARK_ENCHANTER.get()),
                 "Recipe dark_enchanting:raven_dark_enchanter should output Raven Dark Enchanter");
 
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void playerMaxEternaCapsTableEterna(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;
@@ -381,7 +368,7 @@ public class ApotheosisCompatTests {
         helper.assertTrue(uncappedLevel > sharpness.value().getMaxLevel(),
                 "Uncapped player should unlock Sharpness above V with draconic endshelves, got " + uncappedLevel);
 
-        var maxEternaAttr = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath(APOTH, "max_eterna"))
+        var maxEternaAttr = BuiltInRegistries.ATTRIBUTE.get(Identifier.fromNamespaceAndPath(APOTH, "max_eterna"))
                 .orElseThrow(() -> new IllegalStateException("Missing apothic_enchanting:max_eterna attribute"));
         AttributeInstance instance = player.getAttribute(maxEternaAttr);
         helper.assertTrue(instance != null, "Player is missing apothic_enchanting:max_eterna attribute");
@@ -411,7 +398,6 @@ public class ApotheosisCompatTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void ravenDarkEnchanterControlsAllApothicStats(GameTestHelper helper) {
         if (skipWithoutApotheosis(helper)) {
             return;

@@ -2,13 +2,13 @@ package io.github.frqnny.darkenchanting.client.gui;
 
 import io.github.frqnny.darkenchanting.util.TagUtils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.Nullable;
 
@@ -73,7 +73,7 @@ public class EnchantmentSlider extends AbstractSliderButton {
     @Nullable
     private static String findDescriptionKey(Holder<Enchantment> enchantment) {
         String primary = enchantment.unwrapKey()
-                .map(k -> Util.makeDescriptionId("enchantment", k.location()))
+                .map(k -> Util.makeDescriptionId("enchantment", k.identifier()))
                 .orElse(null);
         String found = existingDescKey(primary);
         if (found != null) {

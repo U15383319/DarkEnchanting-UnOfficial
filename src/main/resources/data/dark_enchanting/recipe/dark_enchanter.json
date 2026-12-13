@@ -1,23 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
     "EGE",
     "GDG",
     "CCC"
   ],
   "key": {
-    "E": {
-      "item": "minecraft:emerald"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "D": {
-      "tag": "dark_enchanting:upgradeable_tables"
-    },
-    "C": {
-      "item": "minecraft:crying_obsidian"
-    }
+    "E": "minecraft:emerald",
+    "G": "minecraft:gold_ingot",
+    "D": "#dark_enchanting:upgradeable_tables",
+    "C": "minecraft:crying_obsidian"
   },
   "result": {
     "id": "dark_enchanting:dark_enchanter",

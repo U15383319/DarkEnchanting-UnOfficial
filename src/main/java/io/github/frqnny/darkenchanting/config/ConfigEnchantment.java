@@ -2,7 +2,7 @@ package io.github.frqnny.darkenchanting.config;
 
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,7 +39,7 @@ public class ConfigEnchantment {
         }
 
         String id = parts[0].trim();
-        ResourceLocation parsedId = id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        Identifier parsedId = id.isEmpty() ? null : Identifier.tryParse(id);
         if (parsedId == null) {
             return null;
         }
@@ -64,7 +64,7 @@ public class ConfigEnchantment {
         }
     }
 
-    public static Optional<ConfigEnchantment> getConfigEnchantmentFor(@Nullable ResourceLocation id) {
+    public static Optional<ConfigEnchantment> getConfigEnchantmentFor(@Nullable Identifier id) {
         if (id == null) {
             return Optional.empty();
         }
@@ -79,6 +79,6 @@ public class ConfigEnchantment {
     }
 
     public static Optional<ConfigEnchantment> getConfigEnchantmentFor(Holder<Enchantment> enchantment) {
-        return getConfigEnchantmentFor(enchantment.unwrapKey().map(ResourceKey::location).orElse(null));
+        return getConfigEnchantmentFor(enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null));
     }
 }

@@ -1,8 +1,8 @@
 {
-  "render_type": "minecraft:cutout",
   "credit": "Made with Blockbench",
   "ambientocclusion": false,
   "textures": {
+    "particle": "dark_enchanting:block/dark_torch_base",
     "1": "dark_enchanting:block/dark_flame",
     "2": "dark_enchanting:block/dark_torch_base"
   },

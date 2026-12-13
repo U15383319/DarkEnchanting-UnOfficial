@@ -3,6 +3,7 @@ package io.github.frqnny.darkenchanting.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -22,6 +23,6 @@ public class WallDarkConduitBlock extends WallTorchBlock {
         double f = (double) pos.getZ() + 0.5D;
         Direction direction2 = direction.getOpposite();
         level.addParticle(ParticleTypes.ENCHANT, d + 0.27D * (double) direction2.getStepX(), e + 0.22D, f + 0.27D * (double) direction2.getStepZ(), 0.0D, -0.3D, 0.0D);
-        level.addParticle(this.flameParticle, d + 0.27D * (double) direction2.getStepX(), e + 0.22D, f + 0.27D * (double) direction2.getStepZ(), 0.0D, 0.0D, 0.0D);
+        level.addParticle(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F), d + 0.27D * (double) direction2.getStepX(), e + 0.22D, f + 0.27D * (double) direction2.getStepZ(), 0.0D, 0.0D, 0.0D);
     }
 }

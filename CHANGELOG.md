@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 - 2026-12-13 (26.1.2 NeoForge)
+
+- Ported Dark Enchanting Umbra 1.2.0 to Minecraft 26.1.2 on NeoForge (Java 25, Gradle 9.2.1, zero required library dependencies):
+  - Migrated to unobfuscated 26.1 APIs (`Identifier`, `GuiGraphicsExtractor`, `MouseButtonEvent`, `RenderPipelines`, `BlockEntityRenderer` render states + `SubmitNodeCollector`, `ValueInput`/`ValueOutput`, `ClientPacketDistributor`, `DeferredRegister` ID-setting helpers, `DataComponents.TOOL`).
+  - Added 1.21.4+ client item definitions (`assets/dark_enchanting/items/*.json`) and updated crafting recipes to string ingredient format.
+  - Updated optional Apothic Enchanting integration to `apothic_enchanting` 2.0+ (`26.1.2-2.1.0`, `EnchantmentInfo` holder parameters and `ItemStackTemplate` infusion outputs).
+  - Updated dev-only GameTests (`RegisterGameTestsEvent` / `FunctionGameTestInstance`) and screenshot automation.
+
 ## 1.2.0 - 2026-12-06 (1.21.1 NeoForge)
 
 - Added optional enchantment description tooltips when hovering sliders in the Dark Enchanter: automatically reads standard `enchantment.<ns>.<path>.desc` / `.description` translation keys (compatible with Enchantment Descriptions, Apothic Enchanting, and resource packs; toggleable via client config `showEnchantmentDescriptions`).

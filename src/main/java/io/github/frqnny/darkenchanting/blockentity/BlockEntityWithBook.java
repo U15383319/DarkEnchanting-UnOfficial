@@ -33,11 +33,11 @@ public class BlockEntityWithBook extends BlockEntity {
             double e = player.getZ() - ((double) pos.getZ() + 0.5D);
             be.offset = (float) Mth.atan2(e, d);
             be.nextPageTurningSpeed += 0.1F;
-            if (be.nextPageTurningSpeed < 0.5F || level.random.nextInt(40) == 0) {
+            if (be.nextPageTurningSpeed < 0.5F || level.getRandom().nextInt(40) == 0) {
                 float f = be.flipRandom;
 
                 do {
-                    be.flipRandom += (float) (level.random.nextInt(4) - level.random.nextInt(4));
+                    be.flipRandom += (float) (level.getRandom().nextInt(4) - level.getRandom().nextInt(4));
                 } while (f == be.flipRandom);
             }
         } else {

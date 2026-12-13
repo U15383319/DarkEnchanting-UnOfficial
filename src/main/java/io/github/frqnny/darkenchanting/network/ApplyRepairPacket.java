@@ -48,7 +48,7 @@ public record ApplyRepairPacket() implements CustomPacketPayload {
             if (stack.isDamaged() && EnchantingUtils.applyRepairXP(player, stack, BookcaseUtils.getDiscount(level, pos))) {
                 stack.setDamageValue(0);
                 menu.onEnchantStackModified();
-                level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.random.nextFloat() * 0.2F + 0.9F);
+                level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.2F + 0.9F);
             }
         });
     }

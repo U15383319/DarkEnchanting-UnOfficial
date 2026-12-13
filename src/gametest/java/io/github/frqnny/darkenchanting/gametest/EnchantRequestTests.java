@@ -1,6 +1,5 @@
 package io.github.frqnny.darkenchanting.gametest;
 
-import io.github.frqnny.darkenchanting.DarkEnchanting;
 import io.github.frqnny.darkenchanting.blockentity.RavenDarkEnchanterBlockEntity;
 import io.github.frqnny.darkenchanting.init.ModBlocks;
 import io.github.frqnny.darkenchanting.menu.DarkEnchanterMenu;
@@ -16,7 +15,6 @@ import io.github.frqnny.darkenchanting.util.PlayerUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,16 +23,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Server-side handling of enchant, repair and curse-removal requests, with whichever rules are active.
  */
-@GameTestHolder(DarkEnchanting.MODID)
-@PrefixGameTestTemplate(false)
 public class EnchantRequestTests {
-    private static final String TEMPLATE = "empty";
 
     private record Table(ServerLevel level, BlockPos pos, ServerPlayer player) {
     }
@@ -47,7 +40,6 @@ public class EnchantRequestTests {
     }
 
     /** A level above the normal max (from loot, an anvil or another mod) must survive editing other enchantments. */
-    @GameTest(template = TEMPLATE)
     public static void levelAboveMaxIsKeptWhenOtherEnchantmentsChange(GameTestHelper helper) {
         Table t = table(helper);
         Holder<Enchantment> sharpness = TestSupport.holder(t.level, Enchantments.SHARPNESS);
@@ -80,7 +72,6 @@ public class EnchantRequestTests {
     }
 
     /** Asking for more than the table unlocks, or for an enchantment that is not offered, changes nothing. */
-    @GameTest(template = TEMPLATE)
     public static void requestsBeyondWhatIsOfferedAreRejected(GameTestHelper helper) {
         Table t = table(helper);
         Holder<Enchantment> sharpness = TestSupport.holder(t.level, Enchantments.SHARPNESS);
@@ -108,7 +99,6 @@ public class EnchantRequestTests {
     }
 
     /** Removing a curse charges XP by default instead of refunding it. */
-    @GameTest(template = TEMPLATE)
     public static void curseRemovalCostsXpByDefault(GameTestHelper helper) {
         Table t = table(helper);
         Holder<Enchantment> vanishing = TestSupport.holder(t.level, Enchantments.VANISHING_CURSE);
@@ -125,7 +115,6 @@ public class EnchantRequestTests {
     }
 
     /** Repairing keeps the menu open with the repaired item in the slot, and out-of-reach requests are ignored. */
-    @GameTest(template = TEMPLATE)
     public static void repairKeepsMenuOpenAndOutOfReachIsIgnored(GameTestHelper helper) {
         Table t = table(helper);
         ItemStack damaged = new ItemStack(Items.DIAMOND_PICKAXE);
@@ -149,7 +138,7 @@ public class EnchantRequestTests {
         DarkEnchanterMenu farMenu = new DarkEnchanterMenu(2, t.player.getInventory(), ContainerLevelAccess.create(t.level, t.pos));
         t.player.containerMenu = farMenu;
         farMenu.getSlot(0).set(sword.copy());
-        t.player.moveTo(t.pos.getX() + 50.5D, t.pos.getY() + 1.0D, t.pos.getZ() + 0.5D);
+        t.player.snapTo(t.pos.getX() + 50.5D, t.pos.getY() + 1.0D, t.pos.getZ() + 0.5D);
         int xpBeforeFar = PlayerUtils.getTotalExperience(t.player);
 
         ApplyEnchantmentsPacket.apply(t.player, TestSupport.levels(sharpness, 1));
@@ -159,7 +148,6 @@ public class EnchantRequestTests {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE)
     public static void ravenDarkEnchanterWorksWithOrWithoutApothic(GameTestHelper helper) {
         BlockPos rel = new BlockPos(1, 2, 1);
         helper.setBlock(rel, ModBlocks.RAVEN_DARK_ENCHANTER.get());
