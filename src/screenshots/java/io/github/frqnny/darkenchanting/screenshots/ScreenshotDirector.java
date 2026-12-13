@@ -100,7 +100,7 @@ public final class ScreenshotDirector {
                 }
             }
             case SHRINE -> {
-                grab(mc, isApotheosis() ? "4-apotheosis-shrine.png" : "1-shrine.png");
+                grab(mc, isApotheosis() ? "7-apothic-enchanting-shrine.png" : "1-shrine.png");
                 server.execute(() -> moveCamera(server, new Vec3(1.75, 2.1, 1.85), new Vec3(0.5, 1.05, 0.5)));
                 waitTicks = isApotheosis() ? 40 : 80;
                 step = Step.CLOSE_UP;
@@ -122,6 +122,7 @@ public final class ScreenshotDirector {
             }
             case PREPARE_SCREEN -> {
                 DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
+                scrollToSlider(screen, Enchantments.SHARPNESS.identifier());
                 raiseEnchantmentSlider(screen, Enchantments.SHARPNESS);
                 waitTicks = 20;
                 step = Step.SCREEN;
@@ -133,19 +134,19 @@ public final class ScreenshotDirector {
             }
             case HINT_SCROLL -> {
                 DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
-                screen.mouseScrolled(intField(screen, "leftPos") + 130, intField(screen, "topPos") + 70, 0, 100);
+                scrollToSlider(screen, Enchantments.SHARPNESS.identifier());
                 waitTicks = 5;
                 step = Step.HINT_HOVER;
             }
             case HINT_HOVER -> {
                 DarkEnchanterScreen screen = (DarkEnchanterScreen) mc.screen;
                 raiseEnchantmentSlider(screen, Enchantments.SHARPNESS);
-                hoverHintedSlider(mc, screen);
+                hoverEnchantmentSlider(mc, screen, Enchantments.SHARPNESS.identifier());
                 waitTicks = 20;
                 step = Step.HINT;
             }
             case HINT -> {
-                grab(mc, "5-apotheosis-enchanting.png");
+                grab(mc, "8-apothic-enchanting-screen.png");
                 server.execute(() -> putInSlot(server, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(APOTH, "hellshelf")))));
                 waitTicks = 10;
                 step = Step.INFUSE_HOVER;
@@ -157,10 +158,12 @@ public final class ScreenshotDirector {
                 step = Step.INFUSE;
             }
             case INFUSE -> {
-                grab(mc, "6-apotheosis-infusion.png");
+                grab(mc, "9-apothic-enchanting-infusion.png");
                 mc.setScreen(null);
                 server.execute(() -> {
                     ServerLevel level = server.overworld();
+                    ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+                    player.getInventory().clearContent();
                     set(level, enchanterPos, ModBlocks.RAVEN_DARK_ENCHANTER.get());
                     if (level.getBlockEntity(enchanterPos) instanceof RavenDarkEnchanterBlockEntity raven) {
                         raven.setStats(80, 45, 75, true, true);
@@ -171,7 +174,7 @@ public final class ScreenshotDirector {
                 step = Step.RAVEN_CLOSE_UP;
             }
             case RAVEN_CLOSE_UP -> {
-                grab(mc, "7-raven-enchanter.png");
+                grab(mc, "10-raven-dark-enchanter.png");
                 server.execute(() -> openEnchanter(server));
                 waitTicks = 20;
                 step = Step.RAVEN_OPEN_SCREEN;
@@ -179,13 +182,15 @@ public final class ScreenshotDirector {
             case RAVEN_OPEN_SCREEN -> {
                 if (mc.screen instanceof DarkEnchanterScreen screen) {
                     GLFW.glfwSetCursorPos(mc.getWindow().handle(), 4, 4);
+                    scrollToSlider(screen, Enchantments.FIRE_ASPECT.identifier());
+                    raiseEnchantmentSlider(screen, Enchantments.FIRE_ASPECT);
                     hoverEnchantmentSlider(mc, screen, Identifier.fromNamespaceAndPath(APOTH, "knowledge_of_the_ages"));
                     waitTicks = 20;
                     step = Step.RAVEN_SCREEN;
                 }
             }
             case RAVEN_SCREEN -> {
-                grab(mc, "8-raven-screen.png");
+                grab(mc, "11-raven-dark-enchanter-screen.png");
                 waitTicks = 20;
                 step = Step.QUIT;
             }
@@ -316,6 +321,33 @@ public final class ScreenshotDirector {
         player.openMenu(provider, enchanterPos);
         if (player.containerMenu instanceof DarkEnchanterMenu menu) {
             menu.getSlot(0).set(sword);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void scrollToSlider(DarkEnchanterScreen screen, Identifier targetId) {
+        try {
+            Field slidersField = DarkEnchanterScreen.class.getDeclaredField("enchantmentSliders");
+            slidersField.setAccessible(true);
+            List<EnchantmentSlider> sliders = (List<EnchantmentSlider>) slidersField.get(screen);
+            for (int i = 0; i < sliders.size(); i++) {
+                boolean matches = sliders.get(i).enchantment.unwrapKey().map(k -> k.identifier().equals(targetId)).orElse(false);
+                if (matches) {
+                    Field scrollField = DarkEnchanterScreen.class.getDeclaredField("scrollAmount");
+                    scrollField.setAccessible(true);
+                    scrollField.setDouble(screen, i * 20.0D);
+                    var clamp = DarkEnchanterScreen.class.getDeclaredMethod("clampScroll");
+                    clamp.setAccessible(true);
+                    clamp.invoke(screen);
+                    var layout = DarkEnchanterScreen.class.getDeclaredMethod("layoutSliders");
+                    layout.setAccessible(true);
+                    layout.invoke(screen);
+                    return;
+                }
+            }
+            LOGGER.warn("[screenshots] target slider {} not found for scrolling", targetId);
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("[screenshots] could not scroll to slider", e);
         }
     }
 
